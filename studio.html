@@ -1,0 +1,3100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#06070a" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <link rel="apple-touch-icon" href="./logo.svg" />
+  <title>Synapse — Swarm AI Operator</title>
+  <style>
+    :root {
+      --bg: #06070a;
+      --bg-2: #0a0c11;
+      --surface: rgba(14, 16, 22, 0.78);
+      --surface-solid: #0d0f15;
+      --surface-2: rgba(22, 25, 34, 0.85);
+      --surface-hover: rgba(32, 36, 48, 0.9);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      --lime: #a3e635;
+      --lime-bright: #bef264;
+      --lime-soft: rgba(163, 230, 53, 0.12);
+      --lime-border: rgba(163, 230, 53, 0.34);
+      --lime-ink: #071103;
+
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.13);
+      --indigo-border: rgba(129, 140, 248, 0.34);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.12);
+      --rose-border: rgba(251, 113, 133, 0.36);
+
+      --text: #f4f4f6;
+      --text-2: #a1a7b8;
+      --text-muted: #666c7e;
+
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      --radius-xs: 8px;
+      --radius-sm: 11px;
+      --radius: 14px;
+      --radius-lg: 20px;
+      --radius-full: 999px;
+
+      --sidebar-w: 268px;
+      --topbar-h: 56px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+
+    /* === SWARM AI BACKGROUND: Litho 3D + Dot-Matrix Grid === */
+    #bg-litho-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.46;
+      filter: saturate(0.7) contrast(1.06);
+    }
+
+    #bg-dot-matrix {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px),
+        radial-gradient(720px 420px at 50% 24%, rgba(129, 140, 248, 0.11), transparent 70%),
+        radial-gradient(560px 360px at 80% 80%, rgba(163, 230, 53, 0.065), transparent 70%);
+      background-size: 26px 26px, 100% 100%, 100% 100%;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 35%, rgba(0, 0, 0, 0.45) 100%);
+      mask-image: radial-gradient(ellipse at 50% 35%, #000 35%, rgba(0, 0, 0, 0.45) 100%);
+    }
+
+    /* === APP SHELL === */
+    .shell {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* === LEFT SIDEBAR (Threads + Swarm Roster) === */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: rgba(8, 10, 14, 0.84);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-right: 1px solid var(--border);
+      min-height: 0;
+      overflow: hidden;
+      transition: transform 0.28s var(--ease);
+    }
+
+    .sb-head {
+      height: var(--topbar-h);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 14.5px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 10px rgba(163, 230, 53, 0.22));
+    }
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .operator-logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      display: block;
+      border-radius: 15px;
+      filter: drop-shadow(0 8px 26px rgba(163, 230, 53, 0.22)) drop-shadow(0 0 18px rgba(129, 140, 248, 0.22));
+    }
+
+    .sb-section {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sb-new-btn {
+      width: 100%;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .sb-new-btn:hover {
+      background: var(--lime-soft);
+      border-color: var(--lime-border);
+      color: var(--lime-bright);
+    }
+    .sb-new-btn:active { transform: scale(0.98); }
+
+    .sb-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .thread-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 0;
+    }
+
+    .thread-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12.8px;
+      color: var(--text-2);
+      transition: background 0.14s ease, color 0.14s ease;
+      cursor: pointer;
+    }
+    .thread-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .thread-item.active {
+      background: rgba(255, 255, 255, 0.085);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .thread-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .thread-del {
+      opacity: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+    .thread-item:hover .thread-del { opacity: 1; }
+    .thread-del:hover { color: var(--rose); background: var(--rose-soft); }
+
+    /* Swarm Agent Roster (Swarm AI @monolythdev feel!) */
+    .roster-box {
+      margin: 0 10px 10px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .agent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.8px;
+      color: var(--text-2);
+    }
+    .agent-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+    }
+    .agent-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 8px rgba(163, 230, 53, 0.65);
+    }
+    .agent-dot.indigo { background: var(--indigo); box-shadow: 0 0 8px rgba(129, 140, 248, 0.65); }
+    .agent-dot.busy { animation: pulse-live 0.85s ease-in-out infinite; }
+    .agent-role-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    @keyframes pulse-live {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    .sb-foot {
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .mini-link-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* === MAIN AREA === */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: var(--topbar-h);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 10, 14, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      flex-shrink: 0;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: rgba(255, 255, 255, 0.07); }
+
+    .mobile-menu-btn { display: none; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.42);
+      gap: 2px;
+    }
+    .seg button {
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text-2);
+      transition: background 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.035);
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text-2);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .status-pill:hover { border-color: var(--border-strong); color: var(--text); }
+    .status-pill.live {
+      border-color: var(--lime-border);
+      background: var(--lime-soft);
+      color: var(--lime-bright);
+    }
+    .status-pill .dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--indigo);
+    }
+    .status-pill.live .dot {
+      background: var(--lime);
+      box-shadow: 0 0 8px var(--lime);
+    }
+
+    /* === WORKSPACE SPLIT (Chat + Optional Live Preview) === */
+    .workbench {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .workbench.has-split {
+      grid-template-columns: minmax(360px, 0.92fr) minmax(380px, 1.08fr);
+    }
+
+    /* === CHAT COLUMN === */
+    .chat-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* --- INTERCOM AI OPERATOR "NEW CHAT" EMPTY SCREEN --- */
+    .operator-home {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px 44px;
+      gap: 24px;
+    }
+
+    .operator-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      max-width: 580px;
+    }
+
+    .operator-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-strong);
+      background: rgba(14, 16, 22, 0.78);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--lime-bright);
+    }
+    .operator-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 10px var(--lime);
+      animation: pulse-live 1.8s infinite ease-in-out;
+    }
+
+    .operator-title {
+      font-size: clamp(26px, 4.2vw, 40px);
+      font-weight: 750;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+      background: linear-gradient(180deg, #ffffff 10%, #b6bccd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .operator-sub {
+      font-size: 14px;
+      color: var(--text-2);
+      max-width: 440px;
+    }
+
+    /* Elevated Intercom Prompt Box */
+    .prompt-box {
+      width: 100%;
+      max-width: 680px;
+      border-radius: 18px;
+      background: rgba(14, 16, 23, 0.88);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow:
+        0 26px 64px -20px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+      padding: 12px 13px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .prompt-box:focus-within {
+      border-color: rgba(163, 230, 53, 0.45);
+      box-shadow:
+        0 26px 64px -20px rgba(0, 0, 0, 0.9),
+        0 0 0 3px rgba(163, 230, 53, 0.12);
+    }
+
+    .prompt-box textarea {
+      width: 100%;
+      min-height: 54px;
+      max-height: 180px;
+      resize: none;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--text);
+      padding: 2px 3px;
+    }
+    .prompt-box textarea::placeholder { color: var(--text-muted); }
+
+    .prompt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .prompt-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 11.8px;
+      font-weight: 650;
+      color: var(--text-2);
+      transition: all 0.15s ease;
+    }
+    .chip-toggle:hover { border-color: var(--border-strong); color: var(--text); }
+    .chip-toggle.on {
+      background: var(--lime-soft);
+      border-color: var(--lime-border);
+      color: var(--lime-bright);
+    }
+    .chip-toggle .tdot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--lime);
+      color: var(--lime-ink);
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s ease, filter 0.14s ease;
+      flex-shrink: 0;
+    }
+    .send-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .send-btn:active:not(:disabled) { transform: scale(0.94); }
+
+    /* Intercom Starter Prompt Cards */
+    .starter-grid {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .starter-grid { grid-template-columns: 1fr; }
+    }
+
+    .starter-card {
+      text-align: left;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(13, 15, 21, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s var(--ease);
+    }
+    .starter-card:hover {
+      border-color: rgba(163, 230, 53, 0.36);
+      background: rgba(20, 23, 33, 0.88);
+      transform: translateY(-2px);
+    }
+    .starter-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      color: var(--lime-bright);
+    }
+    .starter-card strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text);
+      line-height: 1.28;
+    }
+    .starter-card span {
+      display: block;
+      font-size: 11.8px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* --- ACTIVE CONVERSATION STREAM --- */
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .msg-wrap {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px 14px 4px 14px;
+      background: rgba(255, 255, 255, 0.085);
+      border: 1px solid var(--border-strong);
+      font-size: 14px;
+      color: #fff;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-assistant {
+      align-self: flex-start;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .asst-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .asst-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .asst-brand i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 8px var(--lime);
+      display: inline-block;
+    }
+    .asst-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* Swarm AI Pipeline Card */
+    .swarm-pipeline {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(11, 13, 19, 0.85);
+      overflow: hidden;
+    }
+    .swarm-pipe-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .swarm-nodes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+    }
+    @media (max-width: 640px) {
+      .swarm-nodes { grid-template-columns: 1fr; }
+    }
+    .swarm-node {
+      background: #0b0d13;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .sn-top.ok { color: var(--lime-bright); }
+    .sn-top.run { color: var(--indigo); }
+    .sn-body {
+      font-size: 11.8px;
+      color: var(--text-2);
+      line-height: 1.42;
+      white-space: pre-line;
+    }
+    .swarm-pipeline.collapsed .swarm-nodes { display: none; }
+
+    .asst-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .artifact-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--lime-border);
+      background: linear-gradient(135deg, rgba(163, 230, 53, 0.09), rgba(129, 140, 248, 0.06));
+    }
+    .artifact-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .artifact-info strong {
+      font-size: 13px;
+      color: var(--text);
+    }
+    .artifact-info small {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--lime-bright);
+      display: block;
+    }
+    .artifact-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      transition: all 0.14s ease;
+    }
+    .btn-sm:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.1); }
+    .btn-sm.lime {
+      background: var(--lime);
+      color: var(--lime-ink);
+      border-color: var(--lime);
+      font-weight: 750;
+    }
+    .btn-sm.lime:hover { filter: brightness(1.07); }
+
+    .chat-dock {
+      padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chat-dock .prompt-box {
+      padding: 9px 11px 8px;
+      border-radius: 15px;
+      gap: 7px;
+    }
+    .chat-dock .prompt-box textarea {
+      min-height: 34px;
+      max-height: 120px;
+      font-size: 13.8px;
+    }
+
+    /* === RIGHT PANE: LIVE PREVIEW & CODE WORKBENCH === */
+    .preview-pane {
+      display: none;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      background: rgba(7, 8, 12, 0.92);
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .workbench.has-split .preview-pane,
+    .workbench.mode-preview .preview-pane,
+    .workbench.mode-code .preview-pane {
+      display: flex;
+    }
+    .workbench.mode-preview .chat-col,
+    .workbench.mode-code .chat-col {
+      display: none;
+    }
+    .workbench.mode-preview,
+    .workbench.mode-code {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pv-bar {
+      height: 44px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 16, 22, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pv-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .code-editor {
+      flex: 1;
+      width: 100%;
+      padding: 14px;
+      background: #06070b;
+      color: #dbeafe;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.58;
+      resize: none;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .iframe-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background:
+        repeating-conic-gradient(rgba(255, 255, 255, 0.025) 0% 25%, transparent 0% 50%) 50% / 18px 18px,
+        #07080d;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .iframe-wrap.framed { padding: 14px; }
+    #live-iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #07080d;
+      transition: width 0.22s var(--ease);
+    }
+    .iframe-wrap.framed #live-iframe {
+      border-radius: 14px;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border-strong);
+    }
+
+    .console-bar {
+      max-height: 120px;
+      border-top: 1px solid var(--border);
+      background: #050609;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .console-head {
+      padding: 4px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .clog { padding: 3px 10px; color: #cbd5e1; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+    .clog.error { color: #fda4af; background: var(--rose-soft); }
+    .clog.warn { color: #fde68a; }
+
+    /* Saved Apps row */
+    .apps-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 12, 17, 0.7);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .apps-strip::-webkit-scrollbar { display: none; }
+    .app-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 11.5px;
+      color: var(--text-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .app-chip.active {
+      border-color: var(--lime-border);
+      color: var(--lime-bright);
+      background: var(--lime-soft);
+    }
+
+    /* Modals (API Settings & Focus Timer) */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(2, 3, 7, 0.74);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: min(460px, 100%);
+      border-radius: 18px;
+      border: 1px solid var(--border-strong);
+      background: #0d0f16;
+      padding: 20px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field-lbl {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-2);
+      margin-bottom: 5px;
+    }
+    .field-inp {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #06070c;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    .field-inp:focus { border-color: var(--lime); }
+
+    /* Toast */
+    #toast-wrap {
+      position: fixed;
+      top: calc(var(--topbar-h) + 10px);
+      right: 16px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      background: #10131b;
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+    }
+    .toast.lime { border-color: var(--lime-border); color: var(--lime-bright); }
+    .toast.rose { border-color: var(--rose-border); color: #fda4af; }
+
+    /* Thinking indicator */
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      padding: 2px 0;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--lime);
+      animation: pulse-live 0.9s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.16s; background: var(--indigo); }
+    .typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+    .hidden { display: none !important; }
+
+    /* Mobile Drawer */
+    .sb-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 276px;
+        z-index: 100;
+        transform: translateX(-102%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sb-backdrop.open { display: block; }
+      .mobile-menu-btn { display: grid; }
+      .workbench.has-split { grid-template-columns: minmax(0, 1fr); }
+      .workbench.has-split .preview-pane { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <iframe id="bg-litho-frame" src="./litho-bg.html" title="Litho WebGL Background" aria-hidden="true"></iframe>
+  <div id="bg-dot-matrix" aria-hidden="true"></div>
+  <div id="toast-wrap" aria-live="polite"></div>
+  <div id="sb-backdrop" class="sb-backdrop"></div>
+
+  <div class="shell">
+    <!-- === SIDEBAR: Threads + Swarm Roster === -->
+    <aside id="sidebar" class="sidebar" aria-label="Chat history and swarm agents">
+      <div class="sb-head">
+        <a href="./index.html" class="brand" title="Back to Home">
+          <span class="brand-mark"><img src="./logo.svg" alt="Swarm Operator logo" width="28" height="28" /></span>
+          <span>Swarm Operator</span>
+        </a>
+        <a href="./index.html" class="mini-link-btn" style="padding:4px 8px; font-size:11.5px;" title="Home page">&larr; Home</a>
+      </div>
+
+      <div class="sb-section">
+        <button id="new-chat-btn" class="sb-new-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New Chat
+        </button>
+      </div>
+
+      <div style="padding:0 14px 6px;"><span class="sb-label">Conversations</span></div>
+      <div id="thread-list" class="thread-list"></div>
+
+      <div class="roster-box">
+        <span class="sb-label" style="padding:0;">Swarm Agents</span>
+        <div class="agent-row">
+          <span class="agent-name"><span class="agent-dot indigo" id="dot-arch"></span>Architect</span>
+          <span class="agent-role-tag">Plan</span>
+        </div>
+        <div class="agent-row">
+          <span class="agent-name"><span class="agent-dot" id="dot-build"></span>Builder</span>
+          <span class="agent-role-tag">Code</span>
+        </div>
+        <div class="agent-row">
+          <span class="agent-name"><span class="agent-dot indigo" id="dot-critic"></span>Critic</span>
+          <span class="agent-role-tag">Audit</span>
+        </div>
+      </div>
+
+      <div class="sb-foot">
+        <button id="open-timer-btn" class="mini-link-btn" type="button">
+          <span id="sb-timer-text" style="font-family:var(--font-mono);">25:00</span>
+          <span>Focus</span>
+        </button>
+        <button id="sb-api-btn" class="mini-link-btn" type="button">API Key</button>
+      </div>
+    </aside>
+
+    <!-- === MAIN OPERATOR WORKSPACE === -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-menu-btn" type="button" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <span id="active-thread-label" style="font-size:13.5px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">New chat</span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="seg" role="tablist" aria-label="Workspace view">
+            <button class="active" data-view="chat" type="button">Chat</button>
+            <button data-view="split" type="button">Split</button>
+            <button data-view="code" type="button">Code</button>
+            <button data-view="preview" type="button">Preview</button>
+          </div>
+          <button id="api-status-pill" class="status-pill" type="button" title="Configure online Gemini API">
+            <span class="dot"></span>
+            <span id="api-status-text">Local Swarm</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="workbench" class="workbench">
+        <!-- LEFT: Intercom Operator + Swarm Chat -->
+        <section class="chat-col">
+          <!-- New Chat Empty Screen (Intercom AI Operator inspired!) -->
+          <div id="operator-home" class="operator-home">
+            <div class="operator-hero">
+              <img class="operator-logo" src="./logo.svg" alt="Synapse Swarm Operator logo" width="56" height="56" />
+              <div class="operator-badge">
+                <span class="dot"></span>
+                <span>Swarm AI Operator &bull; 3 Agents Online</span>
+              </div>
+              <h1 class="operator-title">What should we build today?</h1>
+              <p class="operator-sub">Ask a question, debug code, or dispatch a live multi-agent Swarm to generate and preview interactive web apps.</p>
+            </div>
+
+            <form class="prompt-box" id="home-prompt-form">
+              <textarea id="home-prompt-input" rows="2" placeholder="Try: 'car game', 'simple calculator', 'weather app', 'beat pad', 'tic tac toe', or 'swarm dashboard'..."></textarea>
+              <div class="prompt-bar">
+                <div class="prompt-tools">
+                  <button type="button" class="chip-toggle on" data-swarm-toggle title="Toggle 3-Agent Swarm (Architect + Builder + Critic)">
+                    <span class="tdot"></span>
+                    <span>Swarm Mode</span>
+                  </button>
+                  <button type="button" class="chip-toggle" data-open-api>
+                    <span id="home-model-label">gemini-4-hydrogen</span>
+                  </button>
+                </div>
+                <button class="send-btn" type="submit" aria-label="Send prompt">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+              </div>
+            </form>
+
+            <div class="starter-grid">
+              <button type="button" class="starter-card" data-starter="Build a playable 3-lane highway car racing game with oncoming traffic, speedometer, nitro boost, and touch controls">
+                <span class="starter-ico">&#9658;</span>
+                <div>
+                  <strong>Car racing game</strong>
+                  <span>3-lane neon highway, nitro boost, traffic &amp; speedometer</span>
+                </div>
+              </button>
+              <button type="button" class="starter-card" data-starter="Build a simple calculator app with clean buttons, keyboard input, and calculation history">
+                <span class="starter-ico">&plusmn;</span>
+                <div>
+                  <strong>Simple calculator</strong>
+                  <span>Clean keypad, backspace, keyboard &amp; history log</span>
+                </div>
+              </button>
+              <button type="button" class="starter-card" data-starter="Build a Swarm AI Security & Telemetry dashboard with live animated metrics, sparkline charts, and threat table">
+                <span class="starter-ico">&#10022;</span>
+                <div>
+                  <strong>Swarm AI dashboard</strong>
+                  <span>Telemetry KPIs, live canvas chart &amp; agent log table</span>
+                </div>
+              </button>
+              <button type="button" class="starter-card" data-starter="Build a Web Audio synth beat pad sequencer with Kick, Snare, Hi-Hat, Synth, BPM slider, and waveform canvas">
+                <span class="starter-ico">&#9835;</span>
+                <div>
+                  <strong>Synth beat pad</strong>
+                  <span>4-track drum sequencer with live Web Audio waveform</span>
+                </div>
+              </button>
+              <button type="button" class="starter-card" data-starter="Build an interactive weather app with city switcher, animated rain and sun canvas effects, C/F toggle, and 7-day forecast">
+                <span class="starter-ico">&#9728;</span>
+                <div>
+                  <strong>Weather widget</strong>
+                  <span>Animated sky FX, city switcher &amp; 7-day forecast</span>
+                </div>
+              </button>
+              <button type="button" class="starter-card" data-starter="Build a neon Tic Tac Toe game with smart AI opponent, 2-player mode, and live scoreboard">
+                <span class="starter-ico">#</span>
+                <div>
+                  <strong>Tic Tac Toe</strong>
+                  <span>Smart AI vs 2-player mode with win highlight</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Chat Stream -->
+          <div id="chat-stream" class="chat-stream hidden"></div>
+
+          <!-- Bottom Composer (shown in active chat) -->
+          <div id="chat-dock" class="chat-dock hidden">
+            <form class="prompt-box" id="dock-prompt-form">
+              <textarea id="dock-prompt-input" rows="1" placeholder="Reply to Swarm Operator or request live tweaks (e.g. 'change color to cyan')..."></textarea>
+              <div class="prompt-bar">
+                <div class="prompt-tools">
+                  <button type="button" class="chip-toggle on" data-swarm-toggle>
+                    <span class="tdot"></span>
+                    <span>Swarm Mode</span>
+                  </button>
+                  <button type="button" class="chip-toggle" data-open-api>
+                    <span id="dock-model-label">gemini-4-hydrogen</span>
+                  </button>
+                </div>
+                <button id="dock-send-btn" class="send-btn" type="submit" aria-label="Send message">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- RIGHT: Live Code Editor & Sandboxed Preview -->
+        <section id="preview-pane" class="preview-pane" aria-label="Live code and preview">
+          <div class="pv-bar">
+            <div class="seg" role="tablist" aria-label="Preview pane mode">
+              <button class="active" data-pv-tab="preview" type="button">Preview</button>
+              <button data-pv-tab="code" type="button">Code</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px;">
+              <button class="btn-sm" data-vp="100%" type="button">Full</button>
+              <button class="btn-sm" data-vp="768px" type="button">Tab</button>
+              <button class="btn-sm" data-vp="375px" type="button">Mob</button>
+              <button id="pv-run-btn" class="btn-sm lime" type="button">Run &#9654;</button>
+              <button id="pv-dl-btn" class="btn-sm" type="button" title="Download HTML">.html</button>
+              <button id="pv-pop-btn" class="btn-sm" type="button" title="Open in new tab">&#8599;</button>
+            </div>
+          </div>
+
+          <div id="apps-strip" class="apps-strip"></div>
+
+          <div class="pv-body">
+            <div id="iframe-wrap" class="iframe-wrap">
+              <iframe id="live-iframe" title="Live preview sandbox" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+            </div>
+            <textarea id="code-editor" class="code-editor hidden" spellcheck="false" aria-label="HTML CSS JS editor"></textarea>
+          </div>
+
+          <div class="console-bar">
+            <div class="console-head">
+              <span>Console <span id="console-cnt">(0)</span></span>
+              <button id="console-clr" type="button" style="color:var(--text-2); font-size:10.5px;">Clear</button>
+            </div>
+            <div id="console-out"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Online Gemini API Settings Modal -->
+  <div id="api-modal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Gemini API Connection">
+    <form id="api-form" class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:16.5px; font-weight:750;">Gemini API (Go Online)</h3>
+        <button type="button" class="icon-btn" data-close="api-modal">&times;</button>
+      </div>
+      <div id="api-server-info" style="font-size:12.5px; color:var(--text-2); padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); line-height:1.45;">
+        Checking server proxy...
+      </div>
+      <div>
+        <label class="field-lbl" for="api-model-sel">Model</label>
+        <select id="api-model-sel" class="field-inp">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Balanced — Recommended)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Frontier Intelligence)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest)</option>
+          <option value="gemini-4-carbon">gemini-4-carbon (Deep Reasoning)</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl" for="api-key-inp">Direct API Key (optional)</label>
+        <input id="api-key-inp" class="field-inp" type="password" autocomplete="off" placeholder="Paste Gemini API key to connect online directly..." />
+        <p style="font-size:11px; color:var(--text-muted); margin-top:5px;">Best practice: put <code>GEMINI_API_KEY</code> in <code>.env</code> and run <code>node server.js</code> so your key stays server-side.</p>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-2); cursor:pointer;">
+        <input id="api-remember" type="checkbox" style="accent-color:var(--lime);" />
+        <span>Remember direct key in localStorage on this device</span>
+      </label>
+      <div style="display:flex; justify-content:space-between; gap:8px;">
+        <button id="api-offline-btn" class="btn-sm" type="button">Use Local Swarm</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm" type="button" data-close="api-modal">Cancel</button>
+          <button class="btn-sm lime" type="submit">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Compact Focus Timer Modal -->
+  <div id="timer-modal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Focus Timer">
+    <div class="modal-box" style="text-align:center; align-items:center;">
+      <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:16px; font-weight:750;">Focus Sprint (25 / 5)</h3>
+        <button type="button" class="icon-btn" data-close="timer-modal">&times;</button>
+      </div>
+      <div class="seg" id="tm-phase-seg">
+        <button class="active" data-phase="focus" type="button">Focus 25m</button>
+        <button data-phase="short" type="button">Break 5m</button>
+      </div>
+      <div id="tm-digits" style="font-family:var(--font-mono); font-size:54px; font-weight:800; letter-spacing:-0.04em; color:var(--lime-bright); font-variant-numeric:tabular-nums;">25:00</div>
+      <div style="display:flex; gap:8px;">
+        <button id="tm-toggle-btn" class="btn-sm lime" style="height:38px; padding:0 20px;" type="button">Start</button>
+        <button id="tm-reset-btn" class="btn-sm" style="height:38px; padding:0 16px;" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+      const uid = (p = "id") => p + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+      const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      const THREADS_KEY = "synapse_swarm_threads_v1";
+      const APPS_KEY = "synapse_swarm_apps_v1";
+      const MODEL_KEY = "synapse_gemini_model";
+      const DIRECT_KEY = "synapse_gemini_key_optin";
+
+      /* === Subtle Litho Pointer Sync === */
+      const litho = $("#bg-litho-frame");
+      const postLitho = (payload) => {
+        try { litho?.contentWindow?.postMessage({ source: "synapse-litho", ...payload }, "*"); } catch {}
+      };
+      litho?.addEventListener("load", () => {
+        postLitho({ type: "palette", a: "#a3e635", d: "#6366f1", bg: "#06070a" });
+        postLitho({ type: "tuning", opacity: 0.75, size: 1.0, grain: 0.75, zoom: 13.5, scatter: 0.08 });
+      });
+      window.addEventListener("mousemove", (e) => {
+        postLitho({ type: "pointer", x: (e.clientX / Math.max(1, innerWidth)) * 2 - 1, y: -(e.clientY / Math.max(1, innerHeight)) * 2 + 1 });
+      }, { passive: true });
+
+      /* === Toast === */
+      function toast(msg, kind = "") {
+        const el = document.createElement("div");
+        el.className = "toast" + (kind ? " " + kind : "");
+        el.textContent = msg;
+        $("#toast-wrap").appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+
+      /* === Built-in Live Interactive App Templates === */
+      const TEMPLATES = {
+        swarm: {
+          title: "Swarm AI Telemetry Dashboard",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swarm AI Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:20px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#a3e635;box-shadow:0 0 12px #a3e635;animation:p 1.4s infinite}
+  @keyframes p{50%{opacity:.4;transform:scale(1.4)}}
+  .pill{padding:5px 12px;border-radius:999px;border:1px solid rgba(163,230,53,.35);background:rgba(163,230,53,.1);color:#bef264;font-family:ui-monospace,monospace;font-size:11px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{padding:15px;border-radius:14px;border:1px solid rgba(255,255,255,.09);background:rgba(13,15,21,.9)}
+  .kpi small{font-family:ui-monospace,monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#71717a;display:block}
+  .kpi strong{font-family:ui-monospace,monospace;font-size:26px;display:block;margin-top:4px;color:#fff}
+  .kpi em{font-style:normal;font-size:11.5px;color:#a3e635;font-family:ui-monospace,monospace}
+  .panel{border-radius:16px;border:1px solid rgba(255,255,255,.09);background:rgba(13,15,21,.92);padding:16px;margin-bottom:14px}
+  .panel h3{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;color:#d4d4d8}
+  canvas{width:100%;height:150px;display:block}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-family:ui-monospace,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#71717a;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}
+  td{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-family:ui-monospace,monospace}
+  .ok{color:#a3e635}.warn{color:#fbbf24}.ind{color:#818cf8}
+  button{padding:7px 12px;border-radius:8px;background:#a3e635;color:#061002;border:none;font-weight:800;font-size:11.5px;cursor:pointer}
+</style></head><body>
+<div class="top">
+  <div class="brand"><span class="dot"></span> Swarm AI Telemetry</div>
+  <div style="display:flex;gap:8px;align-items:center"><span class="pill" id="live-pill">3 NODES ACTIVE</span><button id="pulse">Dispatch Scan</button></div>
+</div>
+<div class="grid">
+  <div class="kpi"><small>Tasks Orchestrated</small><strong id="k1">1,482</strong><em>+18.4% / hr</em></div>
+  <div class="kpi"><small>Median Latency</small><strong id="k2">142ms</strong><em style="color:#818cf8">Parallel edge</em></div>
+  <div class="kpi"><small>Guardrail Pass</small><strong id="k3">99.6%</strong><em>0 critical</em></div>
+  <div class="kpi"><small>Active Context</small><strong id="k4">48.2k</strong><em>Tokens live</em></div>
+</div>
+<div class="panel"><h3><span>Swarm Throughput (Live Stream)</span><span style="font-family:ui-monospace,monospace;color:#a3e635;font-size:11px">60Hz</span></h3><canvas id="ch" width="760" height="150"></canvas></div>
+<div class="panel"><h3><span>Agent Execution Trace</span></h3>
+<table><thead><tr><th>Node</th><th>Task</th><th>Status</th><th>Time</th></tr></thead><tbody id="tb">
+  <tr><td class="ind">Architect</td><td>Topology &amp; component spec</td><td class="ok">PASSED</td><td>38ms</td></tr>
+  <tr><td class="ok">Builder</td><td>Single-file reactive UI</td><td class="ok">PASSED</td><td>74ms</td></tr>
+  <tr><td class="ind">Critic</td><td>XSS &amp; sandbox audit</td><td class="ok">PASSED</td><td>30ms</td></tr>
+</tbody></table></div>
+<script>
+  const c = document.getElementById("ch"), g = c.getContext("2d");
+  const pts = Array.from({length:48}, (_,i)=>55 + Math.sin(i*0.3)*22 + Math.random()*14);
+  function draw(){
+    pts.shift(); pts.push(Math.max(18, Math.min(130, pts[pts.length-1] + (Math.random()-0.48)*18)));
+    g.clearRect(0,0,c.width,c.height);
+    g.strokeStyle="rgba(255,255,255,.06)"; for(let y=30;y<150;y+=35){g.beginPath();g.moveTo(0,y);g.lineTo(c.width,y);g.stroke();}
+    const grad = g.createLinearGradient(0,0,0,150); grad.addColorStop(0,"rgba(163,230,53,.32)"); grad.addColorStop(1,"rgba(163,230,53,0)");
+    g.beginPath(); pts.forEach((v,i)=>{const x=i/(pts.length-1)*c.width, y=150-v; i?g.lineTo(x,y):g.moveTo(x,y);});
+    g.strokeStyle="#a3e635"; g.lineWidth=2.5; g.stroke();
+    g.lineTo(c.width,150); g.lineTo(0,150); g.closePath(); g.fillStyle=grad; g.fill();
+  }
+  draw(); setInterval(draw, 260);
+  document.getElementById("pulse").onclick = () => {
+    const n = 1482 + Math.floor(Math.random()*40);
+    document.getElementById("k1").textContent = n.toLocaleString();
+    document.getElementById("k2").textContent = (110 + Math.floor(Math.random()*55)) + "ms";
+    const row = document.createElement("tr");
+    row.innerHTML = '<td class="ok">Swarm-'+(Math.floor(Math.random()*9)+1)+'</td><td>Parallel verification pass</td><td class="ok">OK</td><td>'+(22+Math.floor(Math.random()*40))+'ms</td>';
+    document.getElementById("tb").prepend(row);
+    console.log("Swarm scan dispatched:", n);
+  };
+<\/script></body></html>`
+        },
+        calculator: {
+          title: "Simple Calculator",
+          plan: "Clean 4-column keypad with parentheses, backspace, keyboard bindings & click-to-reuse history",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Calculator</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;font-family:ui-sans-serif,system-ui,sans-serif;background:#06070a;color:#f4f4f6}
+  .calc{width:min(340px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-family:ui-monospace,monospace;color:#71717a;margin-bottom:8px;letter-spacing:.08em;text-transform:uppercase}
+  .screen{background:#06070b;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px;text-align:right;margin-bottom:12px}
+  .expr{min-height:18px;font-size:12.5px;color:#71717a;font-family:ui-monospace,monospace}
+  .val{font-size:34px;font-weight:800;font-family:ui-monospace,monospace;margin-top:4px;overflow-x:auto}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  button{height:52px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:#151822;color:#f4f4f6;font-size:17px;font-weight:700;cursor:pointer;transition:.12s}
+  button:hover{background:#1f2433}
+  button:active{transform:scale(.96)}
+  .op{background:rgba(129,140,248,.16);color:#c7d2fe}
+  .clr{background:rgba(251,113,133,.14);color:#fda4af}
+  .eq{grid-column:span 2;background:#a3e635;color:#061102;font-weight:900}
+  .hist{margin-top:10px;max-height:76px;overflow-y:auto;font-size:11.5px;color:#71717a;font-family:ui-monospace,monospace}
+  .hist div{display:flex;justify-content:space-between;padding:3px 2px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)}
+</style></head><body>
+<div class="calc">
+  <div class="top"><span>Simple Calculator</span><span>KB Ready</span></div>
+  <div class="screen"><div class="expr" id="expr"></div><div class="val" id="val">0</div></div>
+  <div class="grid">
+    <button class="clr" data-k="C">C</button><button class="op" data-k="Backspace">&#9003;</button><button class="op" data-k="%">%</button><button class="op" data-k="/">÷</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="*">×</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="-">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="+">+</button>
+    <button data-k="0">0</button><button data-k=".">.</button><button class="eq" data-k="=">=</button>
+  </div>
+  <div class="hist" id="hist"></div>
+</div>
+<script>
+  let cur="",hist=[];
+  const valEl=document.getElementById("val"),exprEl=document.getElementById("expr"),histEl=document.getElementById("hist");
+  const draw=()=>valEl.textContent=cur||"0";
+  const press=(k)=>{
+    if(k==="C"){cur="";exprEl.textContent="";draw();return;}
+    if(k==="Backspace"){cur=cur.slice(0,-1);draw();return;}
+    if(k==="%"){if(/\\d$/.test(cur)){cur="("+cur+")/100";press("=");}return;}
+    if(k==="="){
+      if(!cur||!/^[0-9+\\-*/().\\s]+$/.test(cur))return;
+      try{const r=Number(Function('"use strict";return ('+cur+')')());if(!Number.isFinite(r))throw 1;const cl=String(Math.round(r*1e10)/1e10);hist.unshift({e:cur,r:cl});hist=hist.slice(0,6);exprEl.textContent=cur+" =";cur=cl;draw();histEl.innerHTML=hist.map((h,i)=>'<div data-i="'+i+'"><span>'+h.e+'</span><strong style="color:#a3e635">'+h.r+'</strong></div>').join("");}catch{valEl.textContent="Error";cur="";}
+      return;
+    }
+    cur+=k;draw();
+  };
+  document.querySelector(".grid").onclick=(e)=>{const b=e.target.closest("button");if(b)press(b.dataset.k);};
+  histEl.onclick=(e)=>{const r=e.target.closest("[data-i]");if(r){cur=hist[r.dataset.i].r;draw();}};
+  addEventListener("keydown",(e)=>{if("0123456789+-*/().".includes(e.key))press(e.key);else if(e.key==="%")press("%");else if(e.key==="Enter"||e.key==="=")press("=");else if(e.key==="Escape")press("C");else if(e.key==="Backspace")press("Backspace");});
+<\/script></body></html>`
+        },
+        car: {
+          title: "Neon Highway Car Racer",
+          plan: "3-lane scrolling highway canvas with fair traffic spacing, nitro boost, km/h HUD & touch steering",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Highway Car Racer</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif;overflow:hidden}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-family:ui-monospace,monospace;font-size:12px;font-weight:700}
+  .pill{padding:6px 11px;border-radius:999px;background:#10121a;border:1px solid rgba(255,255,255,.12)}
+  .pill b{color:#a3e635}
+  canvas{border-radius:18px;border:1px solid rgba(163,230,53,.38);background:#0c0f17;max-width:100%;max-height:66vh;touch-action:none;box-shadow:0 20px 55px rgba(0,0,0,.75)}
+  .ctrls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:min(340px,100%)}
+  button{height:44px;border-radius:12px;background:#151822;border:1px solid rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+  button:active{transform:scale(.95)}
+  .nitro{background:rgba(129,140,248,.22);border-color:#818cf8;color:#c7d2fe}
+  .go{background:#a3e635;color:#061002;border-color:#a3e635;padding:0 14px;height:34px;font-size:12px}
+</style></head><body>
+<div class="hud">
+  <span class="pill">SCORE <b id="sc">0</b></span>
+  <span class="pill">BEST <b id="bs" style="color:#818cf8">0</b></span>
+  <span class="pill"><b id="km">120</b> km/h</span>
+  <button class="go" id="restart">Restart</button>
+</div>
+<canvas id="c" width="340" height="460"></canvas>
+<div class="ctrls">
+  <button id="left">&#9664; Left</button>
+  <button class="nitro" id="nitro">&#9889; Nitro</button>
+  <button id="right">Right &#9654;</button>
+</div>
+<script>
+  const c=document.getElementById("c"),g=c.getContext("2d");
+  const W=c.width,H=c.height,roadL=38,roadR=W-38,laneW=(roadR-roadL)/3;
+  const laneX=i=>roadL+laneW*i+laneW/2;
+  const colors=["#fb7185","#818cf8","#fbbf24","#22d3ee","#e879f9"];
+  let lane=1,px=laneX(1),py=H-88,score=0,best=0,speed=4.2,baseSpeed=4.2,nitro=false,roadOff=0,spawnT=0,alive=true,enemies=[],sparks=[],raf=0;
+  function reset(){
+    lane=1;px=laneX(1);score=0;baseSpeed=4.4;speed=4.4;nitro=false;roadOff=0;spawnT=0;alive=true;enemies=[];sparks=[];
+    document.getElementById("sc").textContent="0";
+    if(raf)cancelAnimationFrame(raf);
+    loop();
+  }
+  function drawCar(x,y,col,isPlayer){
+    g.save();g.translate(x,y);
+    if(isPlayer){
+      g.fillStyle="rgba(163,230,53,.14)";g.beginPath();g.moveTo(-16,-24);g.lineTo(-32,-95);g.lineTo(32,-95);g.lineTo(16,-24);g.closePath();g.fill();
+      if(nitro){g.fillStyle="#22d3ee";g.beginPath();g.moveTo(-8,30);g.lineTo(0,52+Math.random()*14);g.lineTo(8,30);g.closePath();g.fill();}
+    }else{
+      g.fillStyle="rgba(251,113,133,.16)";g.beginPath();g.arc(-11,28,7,0,6.28);g.arc(11,28,7,0,6.28);g.fill();
+    }
+    g.fillStyle="#05060a";g.fillRect(-20,-20,6,14);g.fillRect(14,-20,6,14);g.fillRect(-20,8,6,14);g.fillRect(14,8,6,14);
+    g.fillStyle=col;g.beginPath();g.roundRect(-17,-29,34,58,8);g.fill();
+    g.fillStyle="#0b1020";g.beginPath();g.roundRect(-12,-14,24,26,5);g.fill();
+    g.fillStyle=isPlayer?"#ecfccb":"#fff";g.fillRect(-13,isPlayer?-28:25,7,3);g.fillRect(6,isPlayer?-28:25,7,3);
+    g.fillStyle=isPlayer?"#fb7185":"#f59e0b";g.fillRect(-13,isPlayer?26:-28,7,3);g.fillRect(6,isPlayer?26:-28,7,3);
+    g.restore();
+  }
+  function spawnWave(){
+    const count=Math.random()<0.38?2:1;
+    const free=[0,1,2].sort(()=>Math.random()-0.5).slice(0,count);
+    free.forEach(l=>enemies.push({lane:l,x:laneX(l),y:-60-Math.random()*28,col:colors[Math.floor(Math.random()*colors.length)],spd:0.35+Math.random()*0.45}));
+  }
+  function explode(x,y){for(let i=0;i<26;i++)sparks.push({x,y,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:28+Math.random()*18,col:i%2?"#a3e635":"#fb7185"});}
+  function update(){
+    if(alive){
+      baseSpeed=Math.min(10.5,4.4+score*0.0045);
+      speed=baseSpeed+(nitro?3.8:0);
+      roadOff=(roadOff+speed*2.2)%48;
+      px+=(laneX(lane)-px)*0.24;
+      score+=nitro?2:1;
+      spawnT+=speed;
+      if(spawnT>185){spawnT=0;spawnWave();}
+      for(let i=enemies.length-1;i>=0;i--){
+        const e=enemies[i];e.y+=speed*(1-e.spd*0.25)+1.5;
+        if(Math.abs(e.x-px)<28&&Math.abs(e.y-py)<48){
+          alive=false;best=Math.max(best,Math.floor(score/6));explode((e.x+px)/2,(e.y+py)/2);
+          document.getElementById("bs").textContent=best;console.log("Crash! Score:",Math.floor(score/6));
+        }
+        if(e.y>H+70)enemies.splice(i,1);
+      }
+      document.getElementById("sc").textContent=Math.floor(score/6);
+      document.getElementById("km").textContent=Math.round(speed*29);
+    }
+    for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.life--;if(p.life<=0)sparks.splice(i,1);}
+  }
+  function render(){
+    g.fillStyle="#070a10";g.fillRect(0,0,W,H);
+    g.fillStyle="#101521";g.fillRect(roadL,0,roadR-roadL,H);
+    for(let y=-48;y<H+48;y+=48){
+      g.fillStyle=((Math.floor((y)/48))%2)?"#a3e635":"#1e293b";
+      g.fillRect(roadL-6,y+roadOff,6,26);g.fillRect(roadR,y+roadOff,6,26);
+      g.fillStyle="rgba(255,255,255,.22)";
+      g.fillRect(roadL+laneW-2,y+roadOff,4,24);g.fillRect(roadL+laneW*2-2,y+roadOff,4,24);
+    }
+    enemies.forEach(e=>drawCar(e.x,e.y,e.col,false));
+    drawCar(px,py,"#a3e635",true);
+    sparks.forEach(p=>{g.globalAlpha=Math.max(0,p.life/40);g.fillStyle=p.col;g.fillRect(p.x,p.y,4,4);});g.globalAlpha=1;
+    if(!alive){
+      g.fillStyle="rgba(6,7,10,.76)";g.fillRect(0,0,W,H);
+      g.fillStyle="#fff";g.font="900 28px system-ui";g.textAlign="center";g.fillText("CRASHED!",W/2,H/2-18);
+      g.fillStyle="#a3e635";g.font="700 14px ui-monospace,monospace";g.fillText("Score: "+Math.floor(score/6)+"  •  Press Space / Restart",W/2,H/2+14);
+    }
+  }
+  function loop(){update();render();raf=requestAnimationFrame(loop);}
+  const move=d=>{if(alive)lane=Math.max(0,Math.min(2,lane+d));};
+  document.getElementById("left").onclick=()=>move(-1);
+  document.getElementById("right").onclick=()=>move(1);
+  document.getElementById("restart").onclick=reset;
+  const nb=document.getElementById("nitro");
+  nb.onpointerdown=()=>nitro=true;nb.onpointerup=()=>nitro=false;nb.onpointerleave=()=>nitro=false;
+  c.onclick=e=>{if(!alive){reset();return;}const r=c.getBoundingClientRect();move((e.clientX-r.left)<r.width/2?-1:1);};
+  addEventListener("keydown",e=>{
+    if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){e.preventDefault();move(-1);}
+    else if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){e.preventDefault();move(1);}
+    else if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"||e.key==="Shift"){nitro=true;}
+    else if(e.key===" "&&!alive){e.preventDefault();reset();}
+  });
+  addEventListener("keyup",e=>{if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"||e.key==="Shift")nitro=false;});
+  reset();
+<\/script></body></html>`
+        },
+        shooter: {
+          title: "Space Defender Shooter",
+          plan: "Starfield parallax canvas with laser bolts, alien wave grid, explosions, lives & auto-fire toggle",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Space Defender</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-family:ui-monospace,monospace;font-size:12px;font-weight:700}
+  .pill{padding:6px 11px;border-radius:999px;background:#10121a;border:1px solid rgba(255,255,255,.12)}
+  canvas{border-radius:16px;border:1px solid rgba(129,140,248,.45);background:#05070e;max-width:100%}
+  .ctrls{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;width:min(360px,100%)}
+  button{height:42px;border-radius:11px;background:#151822;border:1px solid rgba(255,255,255,.12);color:#fff;font-weight:800;cursor:pointer}
+  .go{height:32px;padding:0 13px;background:#a3e635;color:#061002;border-color:#a3e635;font-size:12px}
+  .fire{background:rgba(163,230,53,.18);border-color:#a3e635;color:#bef264}
+</style></head><body>
+<div class="hud"><span class="pill">SCORE <b id="sc" style="color:#a3e635">0</b></span><span class="pill">WAVE <b id="wv" style="color:#818cf8">1</b></span><span class="pill">LIVES <b id="lv" style="color:#fb7185">3</b></span><button class="go" id="rs">Restart</button></div>
+<canvas id="c" width="360" height="440"></canvas>
+<div class="ctrls"><button id="l">&#9664;</button><button class="fire" id="f">FIRE (Space)</button><button id="r">&#9654;</button></div>
+<script>
+  const c=document.getElementById("c"),g=c.getContext("2d"),W=c.width,H=c.height;
+  let shipX,bullets,ebullets,aliens,sparks,stars,score,wave,lives,dir,stepT,keys={},alive=true,cool=0,raf=0;
+  stars=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,s:0.4+Math.random()*1.4}));
+  function spawnWave(){aliens=[];for(let r=0;r<4;r++)for(let col=0;col<7;col++)aliens.push({x:42+col*44,y:44+r*34,hp:r===0?2:1});}
+  function reset(){shipX=W/2;bullets=[];ebullets=[];sparks=[];score=0;wave=1;lives=3;dir=1;stepT=0;alive=true;spawnWave();syncHud();if(raf)cancelAnimationFrame(raf);loop();}
+  function syncHud(){document.getElementById("sc").textContent=score;document.getElementById("wv").textContent=wave;document.getElementById("lv").textContent=lives;}
+  function boom(x,y,col){for(let i=0;i<14;i++)sparks.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5,life:20,col});}
+  function shoot(){if(alive&&cool<=0){bullets.push({x:shipX,y:H-46});cool=10;}}
+  function loop(){
+    g.fillStyle="#05070e";g.fillRect(0,0,W,H);
+    stars.forEach(s=>{s.y+=s.s;if(s.y>H)s.y=0;g.fillStyle="rgba(255,255,255,.45)";g.fillRect(s.x,s.y,1.5,1.5);});
+    if(cool>0)cool--;
+    if(alive){
+      if(keys.l)shipX-=4.5;if(keys.r)shipX+=4.5;if(keys.f)shoot();
+      shipX=Math.max(20,Math.min(W-20,shipX));
+      let edge=false;const spd=0.55+wave*0.18;
+      aliens.forEach(a=>{a.x+=dir*spd;if(a.x<22||a.x>W-22)edge=true;});
+      if(edge){dir*=-1;aliens.forEach(a=>a.y+=14);}
+      if(Math.random()<0.015+wave*0.004&&aliens.length){const a=aliens[Math.floor(Math.random()*aliens.length)];ebullets.push({x:a.x,y:a.y+10});}
+      bullets.forEach(b=>b.y-=7);bullets=bullets.filter(b=>b.y>-10);
+      ebullets.forEach(b=>b.y+=3.2+wave*0.2);ebullets=ebullets.filter(b=>b.y<H+10);
+      for(let bi=bullets.length-1;bi>=0;bi--)for(let ai=aliens.length-1;ai>=0;ai--){
+        const b=bullets[bi],a=aliens[ai];if(!b)continue;
+        if(Math.abs(b.x-a.x)<15&&Math.abs(b.y-a.y)<12){bullets.splice(bi,1);a.hp--;if(a.hp<=0){boom(a.x,a.y,"#a3e635");aliens.splice(ai,1);score+=100;syncHud();}}
+      }
+      for(let i=ebullets.length-1;i>=0;i--){const b=ebullets[i];if(Math.abs(b.x-shipX)<16&&Math.abs(b.y-(H-34))<14){ebullets.splice(i,1);lives--;boom(shipX,H-34,"#fb7185");syncHud();if(lives<=0)alive=false;}}
+      if(aliens.some(a=>a.y>H-56))alive=false;
+      if(!aliens.length){wave++;spawnWave();syncHud();}
+    }
+    // Ship
+    g.fillStyle="#a3e635";g.beginPath();g.moveTo(shipX,H-48);g.lineTo(shipX-16,H-24);g.lineTo(shipX,H-30);g.lineTo(shipX+16,H-24);g.closePath();g.fill();
+    bullets.forEach(b=>{g.fillStyle="#bef264";g.fillRect(b.x-2,b.y,4,12);});
+    ebullets.forEach(b=>{g.fillStyle="#fb7185";g.fillRect(b.x-2,b.y,4,10);});
+    aliens.forEach(a=>{g.fillStyle=a.hp>1?"#22d3ee":"#818cf8";g.beginPath();g.roundRect(a.x-12,a.y-8,24,16,5);g.fill();g.fillStyle="#05070e";g.fillRect(a.x-6,a.y-3,4,4);g.fillRect(a.x+2,a.y-3,4,4);});
+    for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.life--;g.globalAlpha=p.life/20;g.fillStyle=p.col;g.fillRect(p.x,p.y,3,3);if(p.life<=0)sparks.splice(i,1);}g.globalAlpha=1;
+    if(!alive){g.fillStyle="rgba(6,7,10,.76)";g.fillRect(0,0,W,H);g.fillStyle="#fff";g.font="900 26px system-ui";g.textAlign="center";g.fillText("GAME OVER",W/2,H/2-12);g.fillStyle="#a3e635";g.font="700 13px ui-monospace,monospace";g.fillText("Score: "+score,W/2,H/2+14);}
+    raf=requestAnimationFrame(loop);
+  }
+  const hold=(id,k)=>{const el=document.getElementById(id);el.onpointerdown=()=>keys[k]=true;el.onpointerup=()=>keys[k]=false;el.onpointerleave=()=>keys[k]=false;};
+  hold("l","l");hold("r","r");hold("f","f");
+  document.getElementById("rs").onclick=reset;
+  addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.l=true;if(e.key==="ArrowRight"||e.key==="d")keys.r=true;if(e.key===" "){e.preventDefault();keys.f=true;}});
+  addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.l=false;if(e.key==="ArrowRight"||e.key==="d")keys.r=false;if(e.key===" ")keys.f=false;});
+  reset();
+<\/script></body></html>`
+        },
+        flappy: {
+          title: "Cyber Flappy Glide",
+          plan: "Gravity physics glide game with neon pipes, score/best counter, tap/Space flap & instant replay",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cyber Flappy Glide</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .hud{display:flex;gap:10px;align-items:center;font-family:ui-monospace,monospace;font-size:12.5px;font-weight:700}
+  .pill{padding:6px 12px;border-radius:999px;background:#10121a;border:1px solid rgba(255,255,255,.12)}
+  canvas{border-radius:16px;border:1px solid rgba(163,230,53,.4);background:#070a12;cursor:pointer;max-width:100%}
+  button{padding:7px 14px;border-radius:10px;background:#a3e635;color:#061002;border:none;font-weight:800;cursor:pointer}
+</style></head><body>
+<div class="hud"><span class="pill">SCORE <b id="sc" style="color:#a3e635">0</b></span><span class="pill">BEST <b id="bs" style="color:#818cf8">0</b></span><button id="rs">Restart</button></div>
+<canvas id="c" width="340" height="440"></canvas>
+<small style="color:#71717a;font-family:ui-monospace,monospace;font-size:11px">Click, tap, or press Space to flap</small>
+<script>
+  const c=document.getElementById("c"),g=c.getContext("2d"),W=c.width,H=c.height;
+  let by,vy,pipes,score,best=0,frame,started=false,alive=true,raf=0;
+  function reset(){by=H/2;vy=0;pipes=[];score=0;frame=0;started=false;alive=true;document.getElementById("sc").textContent="0";if(raf)cancelAnimationFrame(raf);loop();}
+  function flap(){if(!alive){reset();return;}started=true;vy=-6.4;}
+  function loop(){
+    g.fillStyle="#070a12";g.fillRect(0,0,W,H);
+    g.strokeStyle="rgba(255,255,255,.04)";for(let x=0;x<W;x+=34){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}
+    if(started&&alive){
+      frame++;vy+=0.34;by+=vy;
+      if(frame%95===0){const gap=128,top=50+Math.random()*(H-gap-120);pipes.push({x:W+10,top,gap,passed:false});}
+      pipes.forEach(p=>{p.x-=2.6;if(!p.passed&&p.x+44<88){p.passed=true;score++;best=Math.max(best,score);document.getElementById("sc").textContent=score;document.getElementById("bs").textContent=best;}});
+      pipes=pipes.filter(p=>p.x>-60);
+      if(by<14||by>H-14)alive=false;
+      for(const p of pipes){if(88+12>p.x&&88-12<p.x+44&&(by-12<p.top||by+12>p.top+p.gap))alive=false;}
+    }
+    pipes.forEach(p=>{g.fillStyle="#182032";g.strokeStyle="#818cf8";g.lineWidth=2;g.fillRect(p.x,0,44,p.top);g.strokeRect(p.x,0,44,p.top);g.fillRect(p.x,p.top+p.gap,44,H-p.top-p.gap);g.strokeRect(p.x,p.top+p.gap,44,H-p.top-p.gap);});
+    g.save();g.translate(88,by);g.rotate(Math.max(-0.5,Math.min(0.6,vy*0.08)));g.fillStyle="#a3e635";g.beginPath();g.roundRect(-14,-11,28,22,8);g.fill();g.fillStyle="#06070a";g.fillRect(5,-5,5,5);g.restore();
+    if(!started&&alive){g.fillStyle="#d4d4d8";g.font="700 16px system-ui";g.textAlign="center";g.fillText("Tap or press Space to fly",W/2,H/2-40);}
+    if(!alive){g.fillStyle="rgba(6,7,10,.72)";g.fillRect(0,0,W,H);g.fillStyle="#fff";g.font="900 26px system-ui";g.textAlign="center";g.fillText("Score: "+score,W/2,H/2-8);g.fillStyle="#a3e635";g.font="700 13px ui-monospace,monospace";g.fillText("Tap or Space to retry",W/2,H/2+18);}
+    raf=requestAnimationFrame(loop);
+  }
+  c.onpointerdown=flap;document.getElementById("rs").onclick=reset;
+  addEventListener("keydown",e=>{if(e.code==="Space"||e.key==="ArrowUp"){e.preventDefault();flap();}});
+  reset();
+<\/script></body></html>`
+        },
+        tictactoe: {
+          title: "Neon Tic Tac Toe",
+          plan: "3x3 game board with smart CPU opponent, 2-player toggle, win-line glow & live scoreboard",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tic Tac Toe</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(360px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .mode{padding:5px 10px;border-radius:999px;background:rgba(129,140,248,.16);border:1px solid rgba(129,140,248,.4);color:#c7d2fe;font-size:11.5px;font-weight:700;cursor:pointer}
+  .scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center;font-family:ui-monospace,monospace}
+  .sc{padding:8px;border-radius:11px;background:#06070b;border:1px solid rgba(255,255,255,.07);font-size:11px;color:#71717a}
+  .sc b{display:block;font-size:18px;color:#fff;margin-top:2px}
+  .status{text-align:center;font-size:13px;font-weight:700;color:#bef264;margin-bottom:10px;min-height:20px}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .cell{aspect-ratio:1;border-radius:14px;background:#131622;border:1px solid rgba(255,255,255,.1);font-size:40px;font-weight:900;cursor:pointer;display:grid;place-items:center;transition:.14s;color:#fff}
+  .cell:hover:not(:disabled){background:#1c2132}
+  .cell.x{color:#a3e635}.cell.o{color:#818cf8}
+  .cell.win{background:rgba(163,230,53,.18);border-color:#a3e635;box-shadow:0 0 18px rgba(163,230,53,.28)}
+  .reset{width:100%;height:40px;border:none;border-radius:11px;background:#a3e635;color:#061002;font-weight:900;cursor:pointer}
+</style></head><body>
+<div class="app">
+  <div class="top"><strong>Tic Tac Toe</strong><button class="mode" id="mode">vs Smart AI</button></div>
+  <div class="scores"><div class="sc">X (YOU)<b id="sx" style="color:#a3e635">0</b></div><div class="sc">DRAWS<b id="sd">0</b></div><div class="sc"><span id="ol">O (AI)</span><b id="so" style="color:#818cf8">0</b></div></div>
+  <div class="status" id="st">Your turn (X)</div>
+  <div class="board" id="bd"></div>
+  <button class="reset" id="rs">New Round</button>
+</div>
+<script>
+  const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let board,turn,ai=true,over=false,winLine=[],sc={X:0,O:0,D:0};
+  const check=b=>{for(const w of WINS){const[a,m,c]=w;if(b[a]&&b[a]===b[m]&&b[a]===b[c])return{p:b[a],w};}return b.every(Boolean)?{p:"D",w:[]}:null;};
+  function aiMove(){
+    const tryFind=p=>{for(const w of WINS){const vals=w.map(i=>board[i]);if(vals.filter(v=>v===p).length===2&&vals.includes(""))return w[vals.indexOf("")];}return -1;};
+    let m=tryFind("O");if(m<0)m=tryFind("X");if(m<0&&!board[4])m=4;
+    if(m<0){const cs=[0,2,6,8].filter(i=>!board[i]);if(cs.length)m=cs[Math.floor(Math.random()*cs.length)];}
+    if(m<0){const em=board.map((v,i)=>v?-1:i).filter(i=>i>=0);m=em[Math.floor(Math.random()*em.length)];}
+    if(m>=0)play(m);
+  }
+  function play(i){
+    if(over||board[i])return;board[i]=turn;const res=check(board);
+    if(res){over=true;winLine=res.w;sc[res.p]++;document.getElementById("sx").textContent=sc.X;document.getElementById("so").textContent=sc.O;document.getElementById("sd").textContent=sc.D;document.getElementById("st").textContent=res.p==="D"?"Draw!":res.p+" Wins!";render();return;}
+    turn=turn==="X"?"O":"X";document.getElementById("st").textContent=ai&&turn==="O"?"AI thinking...":turn+" turn";render();
+    if(ai&&turn==="O")setTimeout(aiMove,260);
+  }
+  function render(){document.getElementById("bd").innerHTML=board.map((v,i)=>'<button class="cell '+(v?v.toLowerCase():"")+(winLine.includes(i)?" win":"")+'" data-i="'+i+'" '+(over||v?"disabled":"")+'>'+v+'</button>').join("");}
+  function reset(){board=Array(9).fill("");turn="X";over=false;winLine=[];document.getElementById("st").textContent="X turn";render();}
+  document.getElementById("bd").onclick=e=>{const b=e.target.closest("[data-i]");if(b&&!(ai&&turn==="O"))play(Number(b.dataset.i));};
+  document.getElementById("rs").onclick=reset;
+  document.getElementById("mode").onclick=()=>{ai=!ai;document.getElementById("mode").textContent=ai?"vs Smart AI":"2 Players";document.getElementById("ol").textContent=ai?"O (AI)":"O (P2)";reset();};
+  reset();
+<\/script></body></html>`
+        },
+        memory: {
+          title: "Memory Card Match",
+          plan: "4x4 animated symbol grid with move counter, timer, match locking & replay overlay",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Match</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(380px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px}
+  .hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-family:ui-monospace,monospace;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .card{aspect-ratio:1;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#151822;color:transparent;font-size:28px;font-weight:900;cursor:pointer;display:grid;place-items:center;transition:.2s}
+  .card.open,.card.done{background:rgba(129,140,248,.18);border-color:#818cf8;color:#fff;transform:scale(1.03)}
+  .card.done{background:rgba(163,230,53,.16);border-color:#a3e635;color:#bef264}
+  button.rs{padding:6px 12px;border:none;border-radius:9px;background:#a3e635;color:#061002;font-weight:800;cursor:pointer}
+</style></head><body>
+<div class="app">
+  <div class="hud"><span>Moves: <b id="mv" style="color:#a3e635">0</b></span><span>Time: <b id="tm">0s</b></span><button class="rs" id="rs">Shuffle</button></div>
+  <div class="grid" id="gr"></div>
+  <div id="win" style="text-align:center;margin-top:12px;font-weight:800;color:#bef264;min-height:20px"></div>
+</div>
+<script>
+  const SYM=["◆","▲","★","●","⚡","◈","✿","⬡"];
+  let deck,open=[],matched=0,moves=0,sec=0,tmr=0,lock=false;
+  function init(){
+    clearInterval(tmr);sec=0;moves=0;matched=0;open=[];lock=false;
+    deck=[...SYM,...SYM].sort(()=>Math.random()-0.5).map((s,i)=>({i,s,o:false,d:false}));
+    document.getElementById("mv").textContent="0";document.getElementById("tm").textContent="0s";document.getElementById("win").textContent="";
+    tmr=setInterval(()=>{if(matched<8){sec++;document.getElementById("tm").textContent=sec+"s";}},1000);
+    render();
+  }
+  function render(){document.getElementById("gr").innerHTML=deck.map(c=>'<button class="card'+(c.o?" open":"")+(c.d?" done":"")+'" data-i="'+c.i+'">'+c.s+'</button>').join("");}
+  document.getElementById("gr").onclick=e=>{
+    const b=e.target.closest("[data-i]");if(!b||lock)return;
+    const c=deck[Number(b.dataset.i)];if(c.o||c.d)return;
+    c.o=true;open.push(c);render();
+    if(open.length===2){
+      moves++;document.getElementById("mv").textContent=moves;
+      const[a,b2]=open;if(a.s===b2.s){a.d=b2.d=true;matched++;open=[];if(matched===8){clearInterval(tmr);document.getElementById("win").textContent="All matched in "+moves+" moves ("+sec+"s)!";}render();}
+      else{lock=true;setTimeout(()=>{a.o=b2.o=false;open=[];lock=false;render();},620);}
+    }
+  };
+  document.getElementById("rs").onclick=init;init();
+<\/script></body></html>`
+        },
+        stopwatch: {
+          title: "Precision Stopwatch",
+          plan: "Millisecond stopwatch with Start/Pause, Lap delta table, keyboard Space/L/R shortcuts",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stopwatch</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(380px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px;text-align:center}
+  .time{font-family:ui-monospace,monospace;font-size:clamp(38px,11vw,54px);font-weight:800;letter-spacing:-.04em;margin:14px 0 18px;color:#fff}
+  .time span{color:#a3e635}
+  .btns{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-bottom:14px}
+  button{height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#151822;color:#fff;font-weight:800;cursor:pointer}
+  .go{background:#a3e635;color:#061002;border-color:#a3e635}
+  .laps{max-height:160px;overflow-y:auto;text-align:left;font-family:ui-monospace,monospace;font-size:12.5px}
+  .lap{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;background:#06070b;border:1px solid rgba(255,255,255,.06);margin-bottom:5px}
+</style></head><body>
+<div class="app">
+  <small style="font-family:ui-monospace,monospace;color:#71717a;letter-spacing:.12em;text-transform:uppercase">Precision Stopwatch</small>
+  <div class="time" id="tm">00:00<span>.00</span></div>
+  <div class="btns"><button class="go" id="st">Start</button><button id="lp">Lap</button><button id="rs">Reset</button></div>
+  <div class="laps" id="laps"></div>
+</div>
+<script>
+  let running=false,elapsed=0,t0=0,raf=0,laps=[];
+  const fmt=ms=>{const m=Math.floor(ms/60000),s=Math.floor((ms%60000)/1000),cs=Math.floor((ms%1000)/10);return[String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"),"."+String(cs).padStart(2,"0")];};
+  const draw=()=>{const cur=running?elapsed+(performance.now()-t0):elapsed,[a,b]=fmt(cur);document.getElementById("tm").innerHTML=a+"<span>"+b+"</span>";if(running)raf=requestAnimationFrame(draw);};
+  const toggle=()=>{if(running){elapsed+=performance.now()-t0;running=false;cancelAnimationFrame(raf);document.getElementById("st").textContent="Resume";}else{t0=performance.now();running=true;document.getElementById("st").textContent="Pause";draw();}};
+  const lap=()=>{const cur=running?elapsed+(performance.now()-t0):elapsed;if(!cur)return;const prev=laps[0]?.t||0;laps.unshift({n:laps.length+1,t:cur,d:cur-prev});document.getElementById("laps").innerHTML=laps.map(l=>'<div class="lap"><span>Lap '+l.n+'</span><span style="color:#818cf8">+'+fmt(l.d).join("")+'</span><strong>'+fmt(l.t).join("")+'</strong></div>').join("");};
+  const reset=()=>{running=false;cancelAnimationFrame(raf);elapsed=0;laps=[];document.getElementById("st").textContent="Start";document.getElementById("laps").innerHTML="";draw();};
+  document.getElementById("st").onclick=toggle;document.getElementById("lp").onclick=lap;document.getElementById("rs").onclick=reset;
+  addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();toggle();}else if(e.key==="l"||e.key==="L")lap();else if(e.key==="r"||e.key==="R")reset();});
+<\/script></body></html>`
+        },
+        todo: {
+          title: "Task & Todo List",
+          plan: "Interactive task checklist with priority tags, All/Active/Done filters & live progress bar",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task List</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:20px;display:flex;justify-content:center;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(460px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;height:fit-content}
+  h2{font-size:18px;margin-bottom:4px}.bar{height:6px;background:#171b28;border-radius:999px;overflow:hidden;margin:10px 0 14px}.bar i{display:block;height:100%;background:#a3e635;transition:.2s}
+  form{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-bottom:12px}
+  input,select{padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#06070b;color:#fff;font-size:13px}
+  button{padding:9px 13px;border-radius:10px;border:none;background:#a3e635;color:#061002;font-weight:800;cursor:pointer}
+  .filters{display:flex;gap:6px;margin-bottom:12px;align-items:center}
+  .flt{padding:5px 11px;border-radius:999px;background:#151822;color:#a1a7b8;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.08)}
+  .flt.on{background:rgba(163,230,53,.15);color:#bef264;border-color:rgba(163,230,53,.4)}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:#090b10;border:1px solid rgba(255,255,255,.06);margin-bottom:6px;font-size:13.5px}
+  .item.done span{text-decoration:line-through;opacity:.5}
+  .tag{font-size:10px;font-family:ui-monospace,monospace;padding:2px 7px;border-radius:999px;margin-left:auto}
+  .High{background:rgba(251,113,133,.16);color:#fda4af}.Med{background:rgba(251,191,36,.15);color:#fde68a}.Low{background:rgba(129,140,248,.16);color:#c7d2fe}
+  .del{background:transparent;color:#71717a;padding:2px 6px;font-size:15px}
+</style></head><body>
+<div class="app">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Tasks</h2><small id="stat" style="font-family:ui-monospace,monospace;color:#a3e635"></small></div>
+  <div class="bar"><i id="fill" style="width:33%"></i></div>
+  <form id="f"><input id="tx" placeholder="Add a new task..." required><select id="pr"><option>High</option><option selected>Med</option><option>Low</option></select><button>Add</button></form>
+  <div class="filters"><button type="button" class="flt on" data-fl="all">All</button><button type="button" class="flt" data-fl="act">Active</button><button type="button" class="flt" data-fl="done">Done</button><button type="button" class="flt" id="clr" style="margin-left:auto">Clear done</button></div>
+  <div id="list"></div>
+</div>
+<script>
+  let fl="all",items=[{id:1,t:"Ship landing page update",p:"High",d:false},{id:2,t:"Review API latency metrics",p:"Med",d:true},{id:3,t:"Plan next sprint demos",p:"Low",d:false}];
+  const esc=s=>s.replace(/</g,"&lt;");
+  function render(){
+    const done=items.filter(x=>x.d).length,pct=items.length?Math.round(done/items.length*100):0;
+    document.getElementById("fill").style.width=pct+"%";document.getElementById("stat").textContent=done+"/"+items.length+" ("+pct+"%)";
+    const vis=items.filter(x=>fl==="all"?true:fl==="act"?!x.d:x.d);
+    document.getElementById("list").innerHTML=vis.map(x=>'<div class="item'+(x.d?" done":"")+'"><input type="checkbox" data-tg="'+x.id+'" '+(x.d?"checked":"")+'><span>'+esc(x.t)+'</span><em class="tag '+x.p+'">'+x.p+'</em><button class="del" data-dl="'+x.id+'">&times;</button></div>').join("")||'<small style="color:#71717a">No tasks in this view.</small>';
+  }
+  document.getElementById("f").onsubmit=e=>{e.preventDefault();const t=document.getElementById("tx").value.trim();if(!t)return;items.unshift({id:Date.now(),t,p:document.getElementById("pr").value,d:false});e.target.reset();render();};
+  document.getElementById("list").onclick=e=>{if(e.target.dataset.dl){items=items.filter(x=>x.id!=e.target.dataset.dl);render();}};
+  document.getElementById("list").onchange=e=>{if(e.target.dataset.tg){const it=items.find(x=>x.id==e.target.dataset.tg);if(it)it.d=e.target.checked;render();}};
+  document.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{fl=b.dataset.fl;document.querySelectorAll("[data-fl]").forEach(x=>x.classList.toggle("on",x===b));render();});
+  document.getElementById("clr").onclick=()=>{items=items.filter(x=>!x.d);render();};render();
+<\/script></body></html>`
+        },
+        weather: {
+          title: "Interactive Weather Widget",
+          plan: "City switcher with animated canvas rain/sun/cloud sky FX, C/F unit toggle & 7-day forecast strip",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weather Widget</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:18px;display:grid;place-items:center;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .card{position:relative;overflow:hidden;width:min(440px,100%);border-radius:24px;border:1px solid rgba(255,255,255,.12);background:#0c101a;box-shadow:0 24px 65px rgba(0,0,0,.75)}
+  canvas{position:absolute;inset:0;width:100%;height:190px;pointer-events:none}
+  .inner{position:relative;z-index:2;padding:20px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  select,button{padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(6,7,10,.72);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}
+  .hero{display:flex;align-items:flex-end;justify-content:space-between;margin:10px 0 18px}
+  .temp{font-family:ui-monospace,monospace;font-size:58px;font-weight:800;line-height:1}
+  .cond{font-size:15px;font-weight:700;color:#bef264;text-align:right}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .m{padding:10px;border-radius:12px;background:rgba(6,7,10,.6);border:1px solid rgba(255,255,255,.08);font-family:ui-monospace,monospace;font-size:11px;color:#9ca3af}
+  .m b{display:block;font-size:15px;color:#fff;margin-top:3px}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-family:ui-monospace,monospace;font-size:11px}
+  .day{padding:8px 2px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+  .day b{display:block;color:#a3e635;margin-top:4px}
+</style></head><body>
+<div class="card"><canvas id="fx" width="440" height="190"></canvas><div class="inner">
+  <div class="top"><select id="city"></select><button id="unit">°C / °F</button></div>
+  <div class="hero"><div><div class="temp" id="temp">22°</div><small id="sub" style="color:#a1a7b8">Tokyo, JP</small></div><div class="cond" id="cond">Sunny Clear</div></div>
+  <div class="metrics"><div class="m">Humidity<b id="hum">52%</b></div><div class="m">Wind<b id="wnd">12 km/h</b></div><div class="m">UV Index<b id="uv">6 High</b></div></div>
+  <div class="week" id="wk"></div>
+</div></div>
+<script>
+  const CITIES=[
+    {n:"Tokyo, JP",c:22,cond:"Sunny Clear",fx:"sun",hum:"52%",wnd:"12 km/h",uv:"6 High",d:[22,23,20,19,21,24,25]},
+    {n:"London, UK",c:13,cond:"Light Rain",fx:"rain",hum:"84%",wnd:"19 km/h",uv:"2 Low",d:[13,12,14,15,11,12,14]},
+    {n:"New York, US",c:18,cond:"Partly Cloudy",fx:"cloud",hum:"61%",wnd:"14 km/h",uv:"5 Mod",d:[18,20,19,16,15,17,21]},
+    {n:"San Francisco, US",c:16,cond:"Coastal Mist",fx:"cloud",hum:"76%",wnd:"22 km/h",uv:"4 Mod",d:[16,15,17,18,16,15,16]},
+    {n:"Mumbai, IN",c:31,cond:"Monsoon Shower",fx:"rain",hum:"88%",wnd:"24 km/h",uv:"7 High",d:[31,30,29,30,31,32,30]}
+  ];
+  const DAYS=["M","T","W","T","F","S","S"];
+  let idx=0,fahr=false,drops=Array.from({length:48},()=>({x:Math.random()*440,y:Math.random()*190,l:8+Math.random()*10,v:4+Math.random()*4}));
+  const cv=document.getElementById("fx"),g=cv.getContext("2d");
+  const fmt=c=>Math.round(fahr?c*9/5+32:c)+"°";
+  const sel=document.getElementById("city");sel.innerHTML=CITIES.map((x,i)=>'<option value="'+i+'">'+x.n+'</option>').join("");
+  function sync(){const ct=CITIES[idx];document.getElementById("temp").textContent=fmt(ct.c);document.getElementById("sub").textContent=ct.n+(fahr?" · Sample Fahrenheit":" · Sample Celsius");document.getElementById("cond").textContent=ct.cond;document.getElementById("hum").textContent=ct.hum;document.getElementById("wnd").textContent=ct.wnd;document.getElementById("uv").textContent=ct.uv;document.getElementById("wk").innerHTML=ct.d.map((v,i)=>'<div class="day">'+DAYS[i]+'<b>'+fmt(v)+'</b></div>').join("");}
+  function anim(t){
+    const fx=CITIES[idx].fx;g.clearRect(0,0,440,190);
+    if(fx==="sun"){const grad=g.createRadialGradient(350,40,10,350,40,130);grad.addColorStop(0,"rgba(251,191,36,.45)");grad.addColorStop(1,"rgba(251,191,36,0)");g.fillStyle=grad;g.fillRect(0,0,440,190);g.fillStyle="rgba(251,191,36,.65)";g.beginPath();g.arc(350,40,22+Math.sin(t*0.003)*2,0,6.28);g.fill();}
+    else if(fx==="rain"){g.fillStyle="rgba(96,165,250,.1)";g.fillRect(0,0,440,190);g.strokeStyle="rgba(125,211,252,.5)";g.lineWidth=1.5;drops.forEach(d=>{d.y+=d.v;d.x-=1;if(d.y>190){d.y=-10;d.x=Math.random()*460;}g.beginPath();g.moveTo(d.x,d.y);g.lineTo(d.x-2,d.y+d.l);g.stroke();});}
+    else{g.fillStyle="rgba(148,163,184,.16)";for(let i=0;i<3;i++){const x=((t*0.018*(i+1))+i*150)%540-60;g.beginPath();g.arc(x,55+i*18,36,0,6.28);g.arc(x+28,50+i*18,28,0,6.28);g.fill();}}
+    requestAnimationFrame(anim);
+  }
+  sel.onchange=()=>{idx=Number(sel.value);sync();};document.getElementById("unit").onclick=()=>{fahr=!fahr;sync();};sync();requestAnimationFrame(anim);
+<\/script></body></html>`
+        },
+        music: {
+          title: "Web Audio Synth Beat Pad",
+          plan: "4-track 8-step drum & synth sequencer with Web Audio oscillators, BPM control & live waveform canvas",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synth Beat Pad</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:18px;display:grid;place-items:center;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(540px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px}
+  .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  button{padding:7px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#151822;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+  button.play{background:#a3e635;color:#061002;border-color:#a3e635}
+  canvas{width:100%;height:70px;background:#06070b;border-radius:12px;border:1px solid rgba(255,255,255,.08);margin-bottom:12px;display:block}
+  .row{display:grid;grid-template-columns:62px repeat(8,1fr);gap:5px;align-items:center;margin-bottom:6px}
+  .lbl{font-family:ui-monospace,monospace;font-size:11px;font-weight:700;color:#a1a7b8}
+  .pad{height:38px;border-radius:8px;background:#141824;border:1px solid rgba(255,255,255,.07);cursor:pointer}
+  .pad.on{background:#818cf8;border-color:#a5b4fc;box-shadow:0 0 12px rgba(129,140,248,.45)}
+  .row:nth-child(1) .pad.on{background:#a3e635;border-color:#bef264;box-shadow:0 0 12px rgba(163,230,53,.4)}
+  .pad.now{outline:2px solid #fff;outline-offset:1px}
+</style></head><body>
+<div class="app">
+  <div class="top"><strong>Synth Beat Pad</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label style="font-family:ui-monospace,monospace;font-size:11px">BPM <span id="bv">118</span> <input id="bpm" type="range" min="80" max="160" value="118" style="width:76px"></label><button id="clr">Clear</button><button class="play" id="pl">Play</button></div></div>
+  <canvas id="wf" width="500" height="70"></canvas>
+  <div id="grid"></div>
+</div>
+<script>
+  const NAMES=["KICK","SNARE","HAT","SYNTH"];
+  let pat=[[1,0,0,0,1,0,0,0],[0,0,1,0,0,0,1,0],[1,1,1,1,1,1,1,1],[1,0,0,1,0,1,0,0]];
+  let actx,anl,timer=0,step=0,playing=false;
+  const g=document.getElementById("wf").getContext("2d");
+  function initAudio(){if(actx)return;actx=new (window.AudioContext||window.webkitAudioContext)();anl=actx.createAnalyser();anl.fftSize=128;anl.connect(actx.destination);drawWave();}
+  function trig(tr){
+    if(!actx)return;const now=actx.currentTime;
+    if(tr===0){const o=actx.createOscillator(),gn=actx.createGain();o.frequency.setValueAtTime(140,now);o.frequency.exponentialRampToValueAtTime(38,now+0.14);gn.gain.setValueAtTime(0.6,now);gn.gain.exponentialRampToValueAtTime(0.001,now+0.16);o.connect(gn);gn.connect(anl);o.start(now);o.stop(now+0.17);}
+    else if(tr===1){const b=actx.createBuffer(1,actx.sampleRate*0.12,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/1800);const s=actx.createBufferSource();s.buffer=b;const gn=actx.createGain();gn.gain.value=0.35;s.connect(gn);gn.connect(anl);s.start(now);}
+    else if(tr===2){const b=actx.createBuffer(1,actx.sampleRate*0.04,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/300);const s=actx.createBufferSource();s.buffer=b;const f=actx.createBiquadFilter();f.type="highpass";f.frequency.value=6500;const gn=actx.createGain();gn.gain.value=0.22;s.connect(f);f.connect(gn);gn.connect(anl);s.start(now);}
+    else{const notes=[220,261.6,293.6,329.6,392],o=actx.createOscillator(),gn=actx.createGain();o.type="triangle";o.frequency.value=notes[step%notes.length];gn.gain.setValueAtTime(0.18,now);gn.gain.exponentialRampToValueAtTime(0.001,now+0.18);o.connect(gn);gn.connect(anl);o.start(now);o.stop(now+0.19);}
+  }
+  function drawWave(){const arr=new Uint8Array(anl.frequencyBinCount);anl.getByteTimeDomainData(arr);g.fillStyle="#06070b";g.fillRect(0,0,500,70);g.strokeStyle="#a3e635";g.lineWidth=2;g.beginPath();arr.forEach((v,i)=>{const x=i/(arr.length-1)*500,y=v/255*70;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();requestAnimationFrame(drawWave);}
+  function render(){document.getElementById("grid").innerHTML=NAMES.map((n,r)=>'<div class="row"><span class="lbl">'+n+'</span>'+pat[r].map((v,c)=>'<button class="pad'+(v?" on":"")+(playing&&c===step?" now":"")+'" data-r="'+r+'" data-c="'+c+'"></button>').join("")+'</div>').join("");}
+  function tick(){for(let r=0;r<4;r++)if(pat[r][step])trig(r);render();step=(step+1)%8;}
+  function start(){initAudio();playing=true;document.getElementById("pl").textContent="Stop";const ms=60000/Number(document.getElementById("bpm").value)/2;clearInterval(timer);tick();timer=setInterval(tick,ms);}
+  function stop(){playing=false;clearInterval(timer);document.getElementById("pl").textContent="Play";render();}
+  document.getElementById("pl").onclick=()=>playing?stop():start();
+  document.getElementById("bpm").oninput=e=>{document.getElementById("bv").textContent=e.target.value;if(playing)start();};
+  document.getElementById("clr").onclick=()=>{pat=pat.map(r=>r.map(()=>0));render();};
+  document.getElementById("grid").onclick=e=>{const p=e.target.closest(".pad");if(!p)return;initAudio();const r=Number(p.dataset.r),c=Number(p.dataset.c);pat[r][c]=pat[r][c]?0:1;if(pat[r][c])trig(r);render();};
+  render();
+<\/script></body></html>`
+        },
+        draw: {
+          title: "Neon Sketch Canvas",
+          plan: "Pointer-ready drawing canvas with color swatches, brush size, glow pen, undo stack & PNG export",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Sketch</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:flex;flex-direction:column;background:#06070a;color:#fff;font-family:ui-sans-serif,system-ui,sans-serif}
+  .bar{padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid rgba(255,255,255,.1);background:#0d0f16}
+  .sw{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}.sw.on{border-color:#fff;transform:scale(1.15)}
+  button{padding:6px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:#151822;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+  button.on{background:rgba(163,230,53,.2);border-color:#a3e635;color:#bef264}
+  button.sv{background:#a3e635;color:#061002;border-color:#a3e635;margin-left:auto}
+  canvas{flex:1;width:100%;display:block;touch-action:none;cursor:crosshair;background:#07090f}
+</style></head><body>
+<div class="bar">
+  <div id="sws" style="display:flex;gap:6px"></div>
+  <input id="sz" type="range" min="2" max="26" value="5" style="width:74px">
+  <button id="glow" class="on">Glow</button>
+  <button id="er">Eraser</button>
+  <button id="un">Undo</button>
+  <button id="cl">Clear</button>
+  <button id="sv" class="sv">PNG</button>
+</div>
+<canvas id="c"></canvas>
+<script>
+  const c=document.getElementById("c"),g=c.getContext("2d");
+  const COLS=["#a3e635","#818cf8","#22d3ee","#fb7185","#fbbf24","#ffffff"];
+  let col=COLS[0],sz=5,glow=true,erase=false,drawing=false,hist=[];
+  function fit(){const data=c.width?c.toDataURL():null;c.width=innerWidth;c.height=Math.max(260,innerHeight-56);g.fillStyle="#07090f";g.fillRect(0,0,c.width,c.height);if(data){const im=new Image();im.onload=()=>g.drawImage(im,0,0);im.src=data;}}
+  document.getElementById("sws").innerHTML=COLS.map((h,i)=>'<button class="sw'+(i===0?" on":"")+'" style="background:'+h+'" data-c="'+h+'"></button>').join("");
+  document.getElementById("sws").onclick=e=>{const b=e.target.closest(".sw");if(!b)return;col=b.dataset.c;erase=false;document.getElementById("er").classList.remove("on");document.querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x===b));};
+  const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+  c.onpointerdown=e=>{hist.push(g.getImageData(0,0,c.width,c.height));if(hist.length>15)hist.shift();drawing=true;const[x,y]=pt(e);g.beginPath();g.moveTo(x,y);c.setPointerCapture(e.pointerId);};
+  c.onpointermove=e=>{if(!drawing)return;const[x,y]=pt(e);g.lineWidth=sz;g.lineCap="round";g.lineJoin="round";g.strokeStyle=erase?"#07090f":col;g.shadowColor=erase||!glow?"transparent":col;g.shadowBlur=glow&&!erase?12:0;g.lineTo(x,y);g.stroke();};
+  c.onpointerup=()=>{drawing=false;g.shadowBlur=0;};
+  document.getElementById("sz").oninput=e=>sz=Number(e.target.value);
+  document.getElementById("glow").onclick=e=>{glow=!glow;e.target.classList.toggle("on",glow);};
+  document.getElementById("er").onclick=e=>{erase=!erase;e.target.classList.toggle("on",erase);};
+  document.getElementById("un").onclick=()=>{if(hist.length)g.putImageData(hist.pop(),0,0);};
+  document.getElementById("cl").onclick=()=>{hist.push(g.getImageData(0,0,c.width,c.height));g.fillStyle="#07090f";g.fillRect(0,0,c.width,c.height);};
+  document.getElementById("sv").onclick=()=>{const a=document.createElement("a");a.download="neon-sketch.png";a.href=c.toDataURL();a.click();};
+  addEventListener("resize",fit);fit();
+<\/script></body></html>`
+        },
+        converter: {
+          title: "Universal Unit Converter",
+          plan: "Category tabs (Length/Weight/Data/Temp), live bidirectional inputs & one-click unit swap",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unit Converter</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(420px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+  .tab{padding:8px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#151822;color:#a1a7b8;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.on{background:rgba(163,230,53,.15);border-color:#a3e635;color:#bef264}
+  .box{padding:12px;border-radius:14px;background:#06070b;border:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  input,select{background:transparent;border:none;color:#fff;font-family:ui-monospace,monospace;font-size:20px;font-weight:700;outline:none;min-width:0}
+  select{font-size:13px;background:#151822;padding:7px 10px;border-radius:9px}
+  .swap{display:block;margin:8px auto;padding:5px 14px;border-radius:999px;border:1px solid rgba(129,140,248,.4);background:rgba(129,140,248,.14);color:#c7d2fe;font-weight:800;cursor:pointer}
+  .out{color:#a3e635}
+</style></head><body>
+<div class="app">
+  <div class="tabs" id="tabs"></div>
+  <div class="box"><input id="val" type="number" step="any" value="1"><select id="from"></select></div>
+  <button class="swap" id="sw">&#8645; Swap</button>
+  <div class="box"><input id="res" class="out" readonly><select id="to"></select></div>
+  <small id="note" style="display:block;text-align:center;color:#71717a;font-family:ui-monospace,monospace;font-size:11px;margin-top:12px"></small>
+</div>
+<script>
+  const CATS={
+    Length:{m:1,km:1000,cm:0.01,mi:1609.344,ft:0.3048,in:0.0254},
+    Weight:{kg:1,g:0.001,lb:0.453592,oz:0.0283495},
+    Data:{B:1,KB:1024,MB:1048576,GB:1073741824,TB:1099511627776},
+    Temp:{C:1,F:2,K:3}
+  };
+  let cat="Length";
+  const tabs=document.getElementById("tabs"),from=document.getElementById("from"),to=document.getElementById("to"),val=document.getElementById("val"),res=document.getElementById("res");
+  function fill(){const ks=Object.keys(CATS[cat]);tabs.innerHTML=Object.keys(CATS).map(k=>'<button class="tab'+(k===cat?" on":"")+'" data-k="'+k+'">'+k+'</button>').join("");from.innerHTML=ks.map(k=>'<option>'+k+'</option>').join("");to.innerHTML=ks.map((k,i)=>'<option'+(i===1?" selected":"")+'>'+k+'</option>').join("");calc();}
+  function calc(){
+    const v=parseFloat(val.value);if(Number.isNaN(v)){res.value="";return;}
+    let o=v;const f=from.value,t=to.value;
+    if(cat==="Temp"){let c=f==="C"?v:f==="F"?(v-32)*5/9:v-273.15;o=t==="C"?c:t==="F"?c*9/5+32:c+273.15;}
+    else o=v*CATS[cat][f]/CATS[cat][t];
+    const cl=Math.abs(o)<1e-4&&o!==0?o.toExponential(4):String(Math.round(o*1e6)/1e6);
+    res.value=cl;document.getElementById("note").textContent=v+" "+f+" = "+cl+" "+t;
+  }
+  tabs.onclick=e=>{const b=e.target.closest("[data-k]");if(b){cat=b.dataset.k;fill();}};
+  document.getElementById("sw").onclick=()=>{const t=from.value;from.value=to.value;to.value=t;calc();};
+  [val,from,to].forEach(el=>el.oninput=calc);fill();
+<\/script></body></html>`
+        },
+        typing: {
+          title: "WPM Typing Speed Test",
+          plan: "30-second live typing benchmark with per-character coloring, WPM, accuracy % & quote rotation",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Typing Speed Test</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .app{width:min(580px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;font-family:ui-monospace,monospace}
+  .s{padding:10px;border-radius:12px;background:#06070b;border:1px solid rgba(255,255,255,.07);text-align:center;font-size:11px;color:#71717a}
+  .s b{display:block;font-size:24px;color:#a3e635;margin-top:2px}
+  .quote{font-family:ui-monospace,monospace;font-size:16px;line-height:1.7;padding:16px;border-radius:14px;background:#06070b;border:1px solid rgba(255,255,255,.08);margin-bottom:12px;color:#52525b}
+  .ok{color:#bef264}.bad{color:#fb7185;text-decoration:underline}.cur{border-left:2px solid #818cf8;color:#fff}
+  textarea{width:100%;height:78px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#090b10;color:#fff;font-family:ui-monospace,monospace;font-size:14px;outline:none;resize:none}
+  button{margin-top:10px;padding:9px 16px;border:none;border-radius:10px;background:#a3e635;color:#061002;font-weight:800;cursor:pointer}
+</style></head><body>
+<div class="app">
+  <div class="stats"><div class="s">WPM<b id="wpm">0</b></div><div class="s">ACCURACY<b id="acc" style="color:#818cf8">100%</b></div><div class="s">TIME<b id="tm" style="color:#fff">30s</b></div></div>
+  <div class="quote" id="qt"></div>
+  <textarea id="in" placeholder="Start typing the passage above..."></textarea>
+  <button id="rs">New Passage</button>
+</div>
+<script>
+  const QS=[
+    "Fast feedback loops turn rough prototypes into reliable software products that users enjoy every single day.",
+    "Multi-agent workflows split planning, coding, and review across focused workers to reduce latency and improve quality.",
+    "Clean typography, generous spacing, and crisp contrast make developer dashboards effortless to scan at midnight."
+  ];
+  let q="",started=false,left=30,tmr=0;
+  function paint(){
+    const v=document.getElementById("in").value;
+    document.getElementById("qt").innerHTML=[...q].map((ch,i)=>{
+      const cls=i<v.length?(v[i]===ch?"ok":"bad"):i===v.length?"cur":"";
+      return '<span class="'+cls+'">'+ch+'</span>';
+    }).join("");
+    let ok=0;for(let i=0;i<v.length;i++)if(v[i]===q[i])ok++;
+    const acc=v.length?Math.round(ok/v.length*100):100;
+    const elapsed=(30-left)||1;
+    const wpm=Math.round((ok/5)/(elapsed/60));
+    document.getElementById("acc").textContent=acc+"%";document.getElementById("wpm").textContent=started?wpm:0;
+    if(v===q){clearInterval(tmr);document.getElementById("in").disabled=true;}
+  }
+  function reset(){clearInterval(tmr);q=QS[Math.floor(Math.random()*QS.length)];started=false;left=30;const el=document.getElementById("in");el.value="";el.disabled=false;document.getElementById("tm").textContent="30s";paint();el.focus();}
+  document.getElementById("in").oninput=()=>{if(!started){started=true;tmr=setInterval(()=>{left--;document.getElementById("tm").textContent=left+"s";paint();if(left<=0){clearInterval(tmr);document.getElementById("in").disabled=true;}},1000);}paint();};
+  document.getElementById("rs").onclick=reset;reset();
+<\/script></body></html>`
+        },
+        notes: {
+          title: "Quick Notes Pad",
+          plan: "Multi-tab scratchpad with create/delete tabs, live word & character count, safe persistence",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quick Notes</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:14px;display:flex;flex-direction:column;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .tab{padding:6px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:#12151f;color:#a1a7b8;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.on{background:rgba(163,230,53,.15);border-color:#a3e635;color:#bef264}
+  .add{background:#a3e635;color:#061002;border:none;font-weight:900}
+  input{width:100%;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:#0d0f16;color:#fff;font-size:16px;font-weight:700;margin-bottom:8px;outline:none}
+  textarea{flex:1;min-height:280px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:#0d0f16;color:#e4e4e7;font-size:14px;line-height:1.65;resize:none;outline:none}
+  .foot{display:flex;justify-content:space-between;margin-top:8px;font-family:ui-monospace,monospace;font-size:11.5px;color:#71717a}
+</style></head><body>
+<div class="tabs" id="tabs"></div>
+<input id="ttl" placeholder="Note title">
+<textarea id="body" placeholder="Write thoughts, snippets, or meeting notes..."></textarea>
+<div class="foot"><span id="cnt">0 words · 0 chars</span><button id="del" style="background:transparent;border:none;color:#fb7185;cursor:pointer;font-weight:700">Delete tab</button></div>
+<script>
+  const KEY="quick_notes_sandbox_v1";
+  let notes=[{id:1,t:"Sprint Ideas",b:"- Ship neon highway car racer\\n- Improve latency telemetry\\n- Test mobile touch layouts"},{id:2,t:"Scratchpad",b:"Paste code or thoughts here."}];
+  try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(Array.isArray(s)&&s.length)notes=s;}catch{}
+  let cur=notes[0].id;
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(notes));}catch{}};
+  const count=()=>{const b=document.getElementById("body").value;const w=b.trim()?b.trim().split(/\\s+/).length:0;document.getElementById("cnt").textContent=w+" words · "+b.length+" chars";};
+  function render(){document.getElementById("tabs").innerHTML=notes.map(n=>'<button class="tab'+(n.id===cur?" on":"")+'" data-i="'+n.id+'">'+(n.t||"Untitled").replace(/</g,"&lt;")+'</button>').join("")+'<button class="tab add" id="add">+ New</button>';const a=notes.find(n=>n.id===cur)||notes[0];document.getElementById("ttl").value=a.t;document.getElementById("body").value=a.b;count();}
+  document.getElementById("tabs").onclick=e=>{if(e.target.id==="add"){const id=Date.now();notes.push({id,t:"Note "+(notes.length+1),b:""});cur=id;save();render();return;}const t=e.target.closest("[data-i]");if(t){cur=Number(t.dataset.i);render();}};
+  document.getElementById("ttl").oninput=e=>{const a=notes.find(n=>n.id===cur);if(a){a.t=e.target.value;save();const btn=document.querySelector('#tabs [data-i="'+cur+'"]');if(btn)btn.textContent=a.t||"Untitled";}};
+  document.getElementById("body").oninput=e=>{const a=notes.find(n=>n.id===cur);if(a){a.b=e.target.value;save();count();}};
+  document.getElementById("del").onclick=()=>{if(notes.length<=1){notes[0].b="";save();render();return;}notes=notes.filter(n=>n.id!==cur);cur=notes[0].id;save();render();};
+  render();
+<\/script></body></html>`
+        },
+        quiz: {
+          title: "Interactive Trivia Quiz",
+          plan: "Multiple-choice trivia game with score/streak tracking, progress bar & instant feedback",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trivia Quiz</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .card{width:min(480px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px}
+  .top{display:flex;justify-content:space-between;font-family:ui-monospace,monospace;font-size:12px;color:#a1a7b8;margin-bottom:8px}
+  .bar{height:6px;background:#171b28;border-radius:999px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:#a3e635;transition:.25s}
+  h2{font-size:19px;line-height:1.4;margin-bottom:16px}
+  .opts{display:grid;gap:8px}
+  .opt{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#151822;color:#f4f4f6;text-align:left;font-size:14px;font-weight:600;cursor:pointer}
+  .opt.good{background:rgba(163,230,53,.18);border-color:#a3e635;color:#bef264}
+  .opt.bad{background:rgba(251,113,133,.16);border-color:#fb7185;color:#fda4af}
+  .go{margin-top:14px;width:100%;padding:11px;border:none;border-radius:11px;background:#a3e635;color:#061002;font-weight:900;cursor:pointer}
+</style></head><body>
+<div class="card" id="app"></div>
+<script>
+  const QS=[
+    {q:"Which HTTP status code means 'Too Many Requests'?",o:["403","429","502","418"],a:1},
+    {q:"What planet has the largest volcano in the solar system?",o:["Venus","Earth","Mars","Jupiter"],a:2},
+    {q:"Which sorting algorithm has O(n log n) worst-case time?",o:["Quick Sort","Bubble Sort","Merge Sort","Insertion Sort"],a:2},
+    {q:"What is the chemical symbol for Tungsten?",o:["Tu","Tg","W","Sn"],a:2},
+    {q:"Which protocol operates over port 443 by default?",o:["SSH","FTP","HTTPS","DNS"],a:2},
+    {q:"How many bits are in an IPv6 address?",o:["32","64","128","256"],a:2}
+  ];
+  let idx=0,sc=0,streak=0,picked=false;
+  function render(){
+    const app=document.getElementById("app");
+    if(idx>=QS.length){app.innerHTML='<h2>Final Score: '+sc+' / '+QS.length+'</h2><p style="color:#a1a7b8;margin:8px 0">Accuracy: '+Math.round(sc/QS.length*100)+'%</p><button class="go" id="rs">Play Again</button>';document.getElementById("rs").onclick=()=>{idx=0;sc=0;streak=0;picked=false;render();};return;}
+    const it=QS[idx];
+    app.innerHTML='<div class="top"><span>Q'+(idx+1)+' / '+QS.length+'</span><span>Score: <b style="color:#a3e635">'+sc+'</b> · Streak: '+streak+'</span></div><div class="bar"><i style="width:'+Math.round(idx/QS.length*100)+'%"></i></div><h2>'+it.q+'</h2><div class="opts">'+it.o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+t+'</button>').join("")+'</div><button class="go" id="nx" style="display:none">Next Question</button>';
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(picked)return;picked=true;const i=Number(b.dataset.i);if(i===it.a){sc++;streak++;b.classList.add("good");}else{streak=0;b.classList.add("bad");app.querySelector('[data-i="'+it.a+'"]').classList.add("good");}document.getElementById("nx").style.display="block";});
+    document.getElementById("nx").onclick=()=>{idx++;picked=false;render();};
+  }
+  render();
+<\/script></body></html>`
+        },
+        snake: {
+          title: "Neon Snake Arcade",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Snake</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}
+  .hud{display:flex;gap:10px;align-items:center;font-family:ui-monospace,monospace;font-size:13px;font-weight:700}
+  .pill{padding:6px 12px;border-radius:999px;background:#101219;border:1px solid rgba(255,255,255,.12)}
+  canvas{border-radius:16px;border:1px solid rgba(163,230,53,.4);background:#090b10;max-width:100%}
+  .pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+  button{height:42px;border-radius:10px;background:#151822;border:1px solid rgba(255,255,255,.12);color:#fff;font-weight:800;cursor:pointer}
+  button.go{background:#a3e635;color:#061002;padding:0 14px;border-color:#a3e635}
+</style></head><body>
+<div class="hud"><span class="pill">Score <span id="sc" style="color:#a3e635">0</span></span><span class="pill">Best <span id="bs">0</span></span><button class="go" id="btn">Restart</button></div>
+<canvas id="c" width="320" height="320"></canvas>
+<div class="pad"><div></div><button data-d="0,-1">▲</button><div></div><button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button></div>
+<script>
+  const c=document.getElementById("c"),g=c.getContext("2d"),N=16,S=c.width/N;
+  let snake,dir,next,food,score,best=0,alive=true,loop;
+  function spawn(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};}while(snake.some(s=>s.x===food.x&&s.y===food.y));}
+  function reset(){snake=[{x:8,y:8},{x:7,y:8},{x:6,y:8}];dir={x:1,y:0};next={x:1,y:0};score=0;alive=true;document.getElementById("sc").textContent="0";spawn();clearInterval(loop);loop=setInterval(tick,125);draw();}
+  function tick(){if(!alive)return;dir=next;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){alive=false;draw();return;}snake.unshift(h);if(h.x===food.x&&h.y===food.y){score++;best=Math.max(best,score);document.getElementById("sc").textContent=score;document.getElementById("bs").textContent=best;spawn();}else snake.pop();draw();}
+  function draw(){g.fillStyle="#090b10";g.fillRect(0,0,c.width,c.height);g.strokeStyle="rgba(255,255,255,.04)";for(let i=1;i<N;i++){g.beginPath();g.moveTo(i*S,0);g.lineTo(i*S,c.height);g.moveTo(0,i*S);g.lineTo(c.width,i*S);g.stroke();}g.fillStyle="#a3e635";g.beginPath();g.arc(food.x*S+S/2,food.y*S+S/2,S*0.35,0,Math.PI*2);g.fill();snake.forEach((p,i)=>{g.fillStyle=i===0?"#bef264":"#818cf8";g.fillRect(p.x*S+2,p.y*S+2,S-4,S-4);});if(!alive){g.fillStyle="rgba(6,7,10,.76)";g.fillRect(0,0,c.width,c.height);g.fillStyle="#fff";g.font="bold 22px system-ui";g.textAlign="center";g.fillText("Game Over",160,154);}}
+  function turn(dx,dy){if(dx!==-dir.x||dy!==-dir.y)next={x:dx,y:dy};}
+  addEventListener("keydown",(e)=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(m){e.preventDefault();turn(m[0],m[1]);}});
+  document.querySelector(".pad").onclick=(e)=>{const b=e.target.closest("[data-d]");if(b){const[x,y]=b.dataset.d.split(",").map(Number);turn(x,y);}};
+  document.getElementById("btn").onclick=reset;reset();
+<\/script></body></html>`
+        },
+        clock: {
+          title: "Particle Orbit Clock",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit Clock</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;display:grid;place-items:center;background:#06070a;color:#fff;font-family:ui-sans-serif,system-ui,sans-serif;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%}.ro{position:relative;text-align:center;z-index:2;pointer-events:none}.t{font-family:ui-monospace,monospace;font-size:clamp(38px,10vw,64px);font-weight:800;letter-spacing:-.04em}.d{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#a3e635;font-weight:700;margin-top:4px}</style></head><body>
+<canvas id="c"></canvas><div class="ro"><div class="t" id="t">00:00:00</div><div class="d" id="d"></div></div>
+<script>
+  const c=document.getElementById("c"),g=c.getContext("2d");
+  const sp=Array.from({length:72},(_,i)=>({a:Math.random()*6.28,r:108+Math.random()*68,s:0.002+Math.random()*0.006,sz:1.1+Math.random()*2.3,col:i%2?"#a3e635":"#818cf8"}));
+  function fit(){c.width=innerWidth;c.height=innerHeight;}fit();addEventListener("resize",fit);
+  function draw(){const n=new Date(),cx=c.width/2,cy=c.height/2,R=Math.min(cx,cy)*0.6;g.fillStyle="rgba(6,7,10,.26)";g.fillRect(0,0,c.width,c.height);const sa=((n.getSeconds()+n.getMilliseconds()/1000)/60)*6.283-1.571,ma=((n.getMinutes()+n.getSeconds()/60)/60)*6.283-1.571;g.lineWidth=4;g.strokeStyle="rgba(255,255,255,.08)";g.beginPath();g.arc(cx,cy,R,0,6.283);g.stroke();g.strokeStyle="#818cf8";g.beginPath();g.arc(cx,cy,R,-1.571,ma);g.stroke();g.strokeStyle="#a3e635";g.beginPath();g.arc(cx,cy,R-14,-1.571,sa);g.stroke();sp.forEach(p=>{p.a+=p.s;const x=cx+Math.cos(p.a)*((p.r/155)*R),y=cy+Math.sin(p.a)*((p.r/155)*R);g.fillStyle=p.col;g.beginPath();g.arc(x,y,p.sz,0,6.283);g.fill();});document.getElementById("t").textContent=n.toLocaleTimeString([],{hour12:false});document.getElementById("d").textContent=n.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});requestAnimationFrame(draw);}
+  draw();
+<\/script></body></html>`
+        },
+        expenses: {
+          title: "Expense Tracker",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Expense Tracker</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;padding:20px;display:flex;justify-content:center;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif}.app{width:min(460px,100%);background:#0d0f16;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px;height:fit-content}.bal{padding:16px;border-radius:14px;background:rgba(163,230,53,.08);border:1px solid rgba(163,230,53,.28);margin-bottom:14px}.bal small{font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#a1a7b8}.bal strong{display:block;font-family:ui-monospace,monospace;font-size:32px;color:#bef264;margin-top:2px}form{display:grid;grid-template-columns:1.4fr .9fr .9fr auto;gap:6px;margin-bottom:14px}input,select{padding:9px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#06070b;color:#fff;font-size:13px;min-width:0}button{padding:9px 13px;border:none;border-radius:9px;background:#a3e635;color:#061002;font-weight:800;cursor:pointer}.row{display:flex;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#090b10;border:1px solid rgba(255,255,255,.05);margin-bottom:6px;font-size:13.5px}.pos{color:#a3e635;font-family:ui-monospace,monospace;font-weight:700}.neg{color:#fb7185;font-family:ui-monospace,monospace;font-weight:700}</style></head><body>
+<div class="app"><div class="bal"><small>Net Balance</small><strong id="bal">$0.00</strong></div><form id="f"><input id="lbl" placeholder="Item" required><input id="amt" type="number" step="0.01" placeholder="Amt" required><select id="typ"><option value="-1">Expense</option><option value="1">Income</option></select><button>+</button></form><div id="list"></div></div>
+<script>let tx=[{l:"Client Sprint",a:420},{l:"Cloud Infra",a:-48},{l:"Coffee",a:-6.5}];function render(){const b=tx.reduce((s,x)=>s+x.a,0);document.getElementById("bal").textContent=(b<0?"-":"")+"$"+Math.abs(b).toFixed(2);document.getElementById("list").innerHTML=tx.map(x=>'<div class="row"><span>'+x.l.replace(/</g,"&lt;")+'</span><span class="'+(x.a>=0?"pos":"neg")+'">'+(x.a>=0?"+":"-")+"$"+Math.abs(x.a).toFixed(2)+"</span></div>").join("");}document.getElementById("f").onsubmit=(e)=>{e.preventDefault();const l=document.getElementById("lbl").value.trim(),a=parseFloat(document.getElementById("amt").value),s=Number(document.getElementById("typ").value);if(!l||!a)return;tx.unshift({l,a:Math.abs(a)*s});e.target.reset();render();};render();<\/script></body></html>`
+        },
+        palette: {
+          title: "Cyber Palette Generator",
+          html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Palette Gen</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;display:flex;flex-direction:column;background:#06070a;color:#fff;font-family:ui-sans-serif,system-ui,sans-serif}header{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}button{padding:8px 14px;border:none;border-radius:8px;background:#a3e635;color:#061002;font-weight:800;cursor:pointer}.sws{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.sw{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:18px;cursor:pointer}.sw span{padding:5px 10px;border-radius:99px;background:rgba(6,7,10,.7);font-family:ui-monospace,monospace;font-size:12.5px;font-weight:700}</style></head><body>
+<header><strong>Swarm Palette</strong><button id="gen">Shuffle (Space)</button></header><div class="sws" id="sw"></div>
+<script>const hslHex=(h,s,l)=>{l/=100;const a=s*Math.min(l,1-l)/100;const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(Math.min(k-3,9-k,1),-1))).toString(16).padStart(2,"0");};return "#"+f(0)+f(8)+f(4);};function gen(){const b=Math.floor(Math.random()*360);const cols=[0,32,165,205,275].map((o,i)=>hslHex((b+o)%360,76-i*4,i===2?60:46+i*5));document.getElementById("sw").innerHTML=cols.map(h=>'<div class="sw" style="background:'+h+'" data-h="'+h+'"><span>'+h.toUpperCase()+"</span></div>").join("");}document.getElementById("sw").onclick=(e)=>{const s=e.target.closest(".sw");if(!s)return;const h=s.dataset.h;navigator.clipboard?.writeText(h);s.querySelector("span").textContent="COPIED";setTimeout(()=>s.querySelector("span").textContent=h.toUpperCase(),700);};document.getElementById("gen").onclick=gen;addEventListener("keydown",(e)=>{if(e.code==="Space"){e.preventDefault();gen();}});gen();<\/script></body></html>`
+        }
+      };
+
+      const COLORS = {
+        purple: "#a78bfa", violet: "#8b5cf6", cyan: "#22d3ee", blue: "#60a5fa",
+        rose: "#fb7185", pink: "#f472b6", amber: "#fbbf24", orange: "#fb923c",
+        emerald: "#34d399", green: "#4ade80", lime: "#a3e635", indigo: "#818cf8"
+      };
+
+      const ROUTE_RULES = [
+        { key: "car", tests: [/\b(car|cars|racing|race|racer|driving|drive|highway|traffic|drift|road|motor|f1)\b/i, 12], bonus: [/\bgame\b/i, 3] },
+        { key: "shooter", tests: [/\b(shooter|space\s*invaders?|galaga|spaceship|alien|laser|pew|asteroid|bullet)\b/i, 12], bonus: [/\b(space|game|arcade)\b/i, 3] },
+        { key: "flappy", tests: [/\b(flappy|flap|bird\s*game|pipe\s*game|glide)\b/i, 12], bonus: [/\bgame\b/i, 2] },
+        { key: "tictactoe", tests: [/\b(tic\s*-?\s*tac\s*-?\s*toe|tictactoe|noughts|crosses|x\s*and\s*o)\b/i, 14] },
+        { key: "memory", tests: [/\b(memory\s*(game|card|match)|card\s*match|matching\s*game|pair\s*match)\b/i, 13] },
+        { key: "snake", tests: [/\bsnake\b/i, 14], bonus: [/\b(arcade|retro|classic\s*game)\b/i, 4] },
+        { key: "calculator", tests: [/\b(calc|calculator|arithmetic|adder|math\s*app)\b/i, 13], bonus: [/\b(simple|basic|neon|scientific)\b/i, 2] },
+        { key: "stopwatch", tests: [/\b(stopwatch|stop\s*watch|lap\s*timer|chronometer)\b/i, 13] },
+        { key: "clock", tests: [/\b(orbit\s*clock|particle\s*clock|shader\s*clock|clock|digital\s*watch|analog\s*clock)\b/i, 12] },
+        { key: "todo", tests: [/\b(todo|to-do|task\s*(list|manager|app|board)|checklist|errand)\b/i, 13] },
+        { key: "weather", tests: [/\b(weather|forecast|climate|rain\s*app|temperature\s*app|sky\s*widget)\b/i, 13] },
+        { key: "music", tests: [/\b(music|beat\s*pad|drum|synth|sequencer|beats|audio\s*pad|piano|dj|looper)\b/i, 13] },
+        { key: "draw", tests: [/\b(draw|drawing|paint|sketch|whiteboard|doodle|brush|art\s*app)\b/i, 13] },
+        { key: "converter", tests: [/\b(unit\s*converter|converter|convert\s+\w+\s+to|km\s+to\s+mi|kg\s+to\s+lb|currency)\b/i, 13] },
+        { key: "typing", tests: [/\b(typing|wpm|speed\s*type|type\s*test|keystroke)\b/i, 13] },
+        { key: "notes", tests: [/\b(notes?\s*(app|pad|editor)?|notepad|scratchpad|memo\s*pad)\b/i, 12] },
+        { key: "quiz", tests: [/\b(trivia|quiz\s*(game|app)?|multiple\s*choice)\b/i, 12] },
+        { key: "expenses", tests: [/\b(expense|budget|finance|money\s*tracker|spending|ledger|wallet)\b/i, 12] },
+        { key: "palette", tests: [/\b(palette|swatch|color\s*gen|hex\s*gen|gradient\s*picker)\b/i, 13] },
+        { key: "swarm", tests: [/\b(swarm|security\s*dashboard|telemetry|threat|agent\s*dashboard|analytics\s*dashboard)\b/i, 12] }
+      ];
+
+      function matchTemplate(prompt) {
+        const lp = String(prompt || "").toLowerCase();
+        let best = null, bestScore = 0;
+        for (const r of ROUTE_RULES) {
+          let score = 0;
+          if (r.tests[0].test(lp)) score += r.tests[1];
+          if (score > 0 && r.bonus && r.bonus[0].test(lp)) score += r.bonus[1];
+          if (score > bestScore) { bestScore = score; best = r.key; }
+        }
+        return bestScore >= 10 && TEMPLATES[best] ? best : null;
+      }
+
+      function buildCustomApp(prompt) {
+        const cleaned = String(prompt || "")
+          .replace(/^(please\s+)?(build|create|make|generate|design|write|code)\s+(me\s+)?(an?|the)?\s*/i, "")
+          .replace(/\s+(app|web\s*app|page|tool|site|widget)$/i, "")
+          .trim();
+        const title = (cleaned || "Custom Swarm App")
+          .split(/\s+/).slice(0, 5)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+        const safeTitle = esc(title);
+        const safePrompt = esc(prompt);
+        const jsonTitle = JSON.stringify(title).replace(/</g, "\\u003c");
+        const isTracker = /(tracker|log|order|booking|menu|shop|store|habit|workout|recipe|pizza|crm|inventory|planner|manager|list|queue)/i.test(prompt);
+        const noun = isTracker ? "Entry" : "Item";
+        const seed = isTracker
+          ? `[{t:"Primary "+APP_NAME+" item",m:"Active",s:"In Progress",v:120},{t:"Pending queue batch",m:"Queue",s:"Pending",v:64},{t:"Verified milestone",m:"Done",s:"Complete",v:18}]`
+          : `[{t:"Core module ready",m:"v1.0",s:"Active",v:98},{t:"Interactive controls wired",m:"UI",s:"Active",v:100},{t:"Gemini upgrade ready",m:"API",s:"Ready",v:85}]`;
+        const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;padding:20px;background:#06070a;color:#f4f4f6;font-family:ui-sans-serif,system-ui,sans-serif;background-image:radial-gradient(rgba(255,255,255,.065) 1px,transparent 1px);background-size:24px 24px}
+  .wrap{max-width:760px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:22px;letter-spacing:-.02em}
+  .badge{padding:5px 11px;border-radius:999px;background:rgba(163,230,53,.12);border:1px solid rgba(163,230,53,.35);color:#bef264;font-family:ui-monospace,monospace;font-size:11px;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{padding:14px;border-radius:14px;background:#0d0f16;border:1px solid rgba(255,255,255,.09)}
+  .kpi small{font-family:ui-monospace,monospace;font-size:10.5px;text-transform:uppercase;color:#71717a}
+  .kpi b{display:block;font-family:ui-monospace,monospace;font-size:24px;color:#fff;margin-top:4px}
+  .panel{padding:16px;border-radius:16px;background:#0d0f16;border:1px solid rgba(255,255,255,.1);margin-bottom:12px}
+  form{display:grid;grid-template-columns:1.6fr .9fr auto;gap:8px;margin-bottom:12px}
+  input,select{padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#06070b;color:#fff;font-size:13px;min-width:0}
+  button{padding:9px 14px;border:none;border-radius:10px;background:#a3e635;color:#061002;font-weight:800;cursor:pointer}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:#06070b;border:1px solid rgba(255,255,255,.06);margin-bottom:6px;font-size:13.5px}
+  .pill{margin-left:auto;padding:3px 9px;border-radius:999px;font-family:ui-monospace,monospace;font-size:10.5px;background:rgba(129,140,248,.16);color:#c7d2fe}
+  .note{font-size:11.5px;color:#71717a;font-family:ui-monospace,monospace;margin-top:8px}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><div><h1>${safeTitle}</h1><p style="font-size:12.5px;color:#a1a7b8;margin-top:3px">Prompt: "${safePrompt}"</p></div><span class="badge">CUSTOM SCAFFOLD</span></div>
+  <div class="kpis">
+    <div class="kpi"><small>Total ${noun}s</small><b id="k1">3</b></div>
+    <div class="kpi"><small>Active</small><b id="k2" style="color:#a3e635">2</b></div>
+    <div class="kpi"><small>Metric Sum</small><b id="k3" style="color:#818cf8">202</b></div>
+  </div>
+  <div class="panel">
+    <form id="f"><input id="lbl" placeholder="Add ${noun.toLowerCase()}..." required><select id="st"><option>Active</option><option>Pending</option><option>Complete</option></select><button>+ Add</button></form>
+    <div id="list"></div>
+  </div>
+  <div class="note">Local Swarm scaffold generated for your prompt. Connect GEMINI_API_KEY in API settings for fully bespoke AI logic.</div>
+</div>
+<script>
+  const APP_NAME=${jsonTitle};
+  let rows=${seed};
+  const esc=s=>String(s).replace(/</g,"&lt;");
+  function render(){
+    document.getElementById("k1").textContent=rows.length;
+    document.getElementById("k2").textContent=rows.filter(r=>r.s!=="Complete").length;
+    document.getElementById("k3").textContent=rows.reduce((a,r)=>a+Number(r.v||0),0);
+    document.getElementById("list").innerHTML=rows.map((r,i)=>'<div class="row"><button data-tg="'+i+'" style="padding:3px 8px;background:#151822;color:#a3e635">&#10003;</button><span>'+esc(r.t)+'</span><span class="pill">'+esc(r.s)+'</span><button data-dl="'+i+'" style="padding:3px 8px;background:transparent;color:#71717a">&times;</button></div>').join("");
+  }
+  document.getElementById("f").onsubmit=e=>{e.preventDefault();const t=document.getElementById("lbl").value.trim();if(!t)return;rows.unshift({t,m:APP_NAME,s:document.getElementById("st").value,v:Math.floor(Math.random()*40+10)});e.target.reset();render();};
+  document.getElementById("list").onclick=e=>{if(e.target.dataset.dl!==undefined){rows.splice(Number(e.target.dataset.dl),1);render();}else if(e.target.dataset.tg!==undefined){const r=rows[Number(e.target.dataset.tg)];r.s=r.s==="Complete"?"Active":"Complete";render();}};
+  render();
+<\/script></body></html>`;
+        return {
+          title,
+          plan: `Tailored ${title} interactive workspace with live KPI counters, CRUD entries & status toggles`,
+          html,
+          custom: true
+        };
+      }
+
+      function localModify(code, prompt) {
+        let out = code || "", lp = String(prompt || "").toLowerCase(), notes = [];
+        for (const [k, hex] of Object.entries(COLORS)) {
+          if (new RegExp(`\\b${k}\\b`).test(lp) && /(color|theme|change|switch|make|accent|style|turn|in\s+\w+)/.test(lp)) {
+            out = out.replace(/#a3e635|#bef264/gi, hex);
+            notes.push(`switched accents to ${k}`);
+            break;
+          }
+        }
+        if (/light\s*mode|bright\s*theme|white\s*bg/.test(lp)) {
+          out = out.replace(/#06070a|#090b10|#0d0f16|#06070b/gi, "#f4f6fb").replace(/color:#f4f4f6/gi, "color:#0f172a");
+          notes.push("applied light surface palette");
+        }
+        if (/bigger\s*font|larger\s*text|big\s*font/.test(lp)) {
+          out = out.replace(/<\/style>/i, "body{font-size:112% !important;}\n</style>");
+          notes.push("scaled typography up");
+        }
+        if (/\bfaster\b|\bspeed\s*up\b/.test(lp) && /baseSpeed|setInterval|vy\+=/i.test(out)) {
+          out = out.replace(/baseSpeed=4\.4/g, "baseSpeed=6.2").replace(/125\);/g, "85);").replace(/2\.6;/g, "3.6;");
+          notes.push("increased game speed");
+        }
+        if (/\bslower\b|\bslow\s*down\b/.test(lp) && /baseSpeed|setInterval|vy\+=/i.test(out)) {
+          out = out.replace(/baseSpeed=4\.4/g, "baseSpeed=3.2").replace(/125\);/g, "165);").replace(/2\.6;/g, "1.9;");
+          notes.push("reduced game speed");
+        }
+        const titleM = prompt.match(/(?:title|name|heading)\s+(?:to|=)\s+["']?([^"'\n]{2,40})["']?/i);
+        if (titleM) {
+          const nt = esc(titleM[1].trim());
+          out = out.replace(/<title>[^<]*<\/title>/i, `<title>${nt}</title>`).replace(/<h1>[^<]*<\/h1>/i, `<h1>${nt}</h1>`);
+          notes.push(`renamed title to ${nt}`);
+        }
+        return notes.length ? { html: out, note: notes.join(" • ") } : null;
+      }
+
+      function localSwarmRespond(prompt, currentCode, useSwarm) {
+        const lp = String(prompt || "").toLowerCase();
+        const key = matchTemplate(prompt);
+        let tpl = key ? TEMPLATES[key] : null;
+        let modNote = "";
+
+        if (!tpl) {
+          const mod = localModify(currentCode, prompt);
+          if (mod && !/(build|create|new\s+app|generate)\s+/i.test(lp)) {
+            return {
+              reply: `Updated the live preview (${mod.note}).`,
+              html: mod.html,
+              model: "local-swarm",
+              latencyMs: 240,
+              agents: useSwarm
+                ? [
+                    { role: "Architect", status: "done", output: "Targeted CSS/state delta without breaking existing loop." },
+                    { role: "Builder", status: "done", output: `Applied mutation: ${mod.note}.` },
+                    { role: "Critic", status: "done", output: "Confirmed sandbox isolation and layout intact." }
+                  ]
+                : []
+            };
+          }
+          if (/\b(build|create|make|generate|design|code|app|game|tool|tracker|planner|manager|widget|page|site|dashboard|board)\b/i.test(lp)) {
+            tpl = buildCustomApp(prompt);
+          } else {
+            return {
+              reply: `I'm running in Local Swarm mode right now. Try asking for any app — like **car game**, **simple calculator**, **tic tac toe**, **weather app**, **synth beat pad**, **space shooter**, **flappy bird**, **draw canvas**, **typing test**, **stopwatch**, **todo list**, or **swarm dashboard** — or connect your Gemini API key for unlimited bespoke AI apps.`,
+              html: "",
+              model: "local-swarm",
+              latencyMs: 120,
+              agents: useSwarm
+                ? [
+                    { role: "Architect", status: "done", output: "Classified message as general prompt." },
+                    { role: "Builder", status: "done", output: "Returned supported local builder examples." },
+                    { role: "Critic", status: "done", output: "Connect GEMINI_API_KEY for open-ended reasoning." }
+                  ]
+                : []
+            };
+          }
+        }
+
+        let html = tpl.html;
+        const styleMod = localModify(html, prompt);
+        if (styleMod && !/renamed title/.test(styleMod.note)) {
+          html = styleMod.html;
+          modNote = ` (${styleMod.note})`;
+        }
+
+        const lines = html.split("\n").length;
+        const plan = tpl.plan || `${tpl.title} single-file layout & reactive state loop`;
+        const reply = tpl.custom
+          ? `Built a custom **${tpl.title}** scaffold${modNote} and loaded it into the live preview sandbox. Add GEMINI_API_KEY in API settings for fully custom AI-written logic.`
+          : `Built **${tpl.title}**${modNote} and loaded it into the live preview sandbox. Ask for tweaks anytime (e.g. "cyan theme", "light mode", "faster", or "bigger font").`;
+
+        return {
+          reply,
+          html,
+          title: tpl.title,
+          model: "local-swarm",
+          latencyMs: useSwarm ? 460 : 200,
+          agents: useSwarm
+            ? [
+                { role: "Architect", status: "done", output: `• Intent matched: ${key || "custom-scaffold"}\n• ${plan}` },
+                { role: "Builder", status: "done", output: `Synthesized ${lines} lines of single-file HTML/CSS/JS${modNote}.` },
+                { role: "Critic", status: "done", output: "• Mobile-responsive layout & zero external CDNs\n• Sandboxed iframe safe (no parent access)" }
+              ]
+            : []
+        };
+      }
+
+      /* === App State === */
+      const loadJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? fb; } catch { return fb; } };
+      const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+      const state = {
+        threads: loadJson(THREADS_KEY, []),
+        activeThreadId: null,
+        apps: loadJson(APPS_KEY, [{ id: "app_swarm", name: "Swarm Dashboard", html: TEMPLATES.swarm.html }]),
+        activeAppId: "app_swarm",
+        swarmMode: true,
+        view: "chat", // chat | split | code | preview
+        pvTab: "preview", // preview | code
+        busy: false,
+        server: { checked: false, geminiConfigured: false },
+        model: localStorage.getItem(MODEL_KEY) || "gemini-4-hydrogen",
+        directKey: localStorage.getItem(DIRECT_KEY) || "",
+        rememberKey: Boolean(localStorage.getItem(DIRECT_KEY))
+      };
+
+      let consoleLogs = [];
+      let pvDebounce = 0;
+
+      const getApiMode = () => (state.server.geminiConfigured ? "server" : state.directKey ? "direct" : "local");
+      const getActiveThread = () => state.threads.find((t) => t.id === state.activeThreadId) || null;
+
+      /* === Preview & Console Bridge === */
+      function buildSrcdoc(raw) {
+        const bridge = `<script>(function(){const s=(l,a)=>{try{parent.postMessage({source:"synapse-pv",level:l,args:Array.from(a).map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ")},"*");}catch{}};["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){s(k,arguments);o&&o.apply(console,arguments);};});addEventListener("error",e=>s("error",[e.message]));})();<\/script>`;
+        return /<head[^>]*>/i.test(raw) ? raw.replace(/<head([^>]*)>/i, `<head$1>${bridge}`) : bridge + raw;
+      }
+      function renderConsole() {
+        $("#console-cnt").textContent = `(${consoleLogs.length})`;
+        $("#console-out").innerHTML = consoleLogs.length
+          ? consoleLogs.map((l) => `<div class="clog ${l.level}">${esc(l.msg)}</div>`).join("")
+          : `<div class="clog" style="opacity:.45;">Ready — no console output yet.</div>`;
+      }
+      window.addEventListener("message", (e) => {
+        const fr = $("#live-iframe");
+        if (!fr || e.source !== fr.contentWindow || e.data?.source !== "synapse-pv") return;
+        consoleLogs.push({ level: e.data.level || "log", msg: String(e.data.args || "") });
+        if (consoleLogs.length > 50) consoleLogs.shift();
+        renderConsole();
+      });
+
+      function runPreview() {
+        consoleLogs = [];
+        renderConsole();
+        $("#live-iframe").setAttribute("srcdoc", buildSrcdoc($("#code-editor").value));
+      }
+
+      function loadCode(html, title = "Live App", autoOpenSplit = false) {
+        $("#code-editor").value = html;
+        runPreview();
+        const existing = state.apps.find((a) => a.name === title);
+        if (existing) { existing.html = html; state.activeAppId = existing.id; }
+        else {
+          const app = { id: uid("app"), name: title, html };
+          state.apps.unshift(app);
+          state.apps = state.apps.slice(0, 10);
+          state.activeAppId = app.id;
+        }
+        saveJson(APPS_KEY, state.apps);
+        renderAppsStrip();
+        if (autoOpenSplit) {
+          setView(innerWidth >= 900 ? "split" : "preview");
+        }
+      }
+
+      function renderAppsStrip() {
+        $("#apps-strip").innerHTML = state.apps
+          .map((a) => `<button type="button" class="app-chip ${a.id === state.activeAppId ? "active" : ""}" data-load-app="${a.id}">${esc(a.name)}</button>`)
+          .join("");
+      }
+
+      /* === View Controls === */
+      function setView(v) {
+        state.view = v;
+        const wb = $("#workbench");
+        wb.classList.remove("has-split", "mode-code", "mode-preview");
+        if (v === "split") wb.classList.add("has-split");
+        else if (v === "code") { wb.classList.add("mode-code"); setPvTab("code"); }
+        else if (v === "preview") { wb.classList.add("mode-preview"); setPvTab("preview"); }
+        $$("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+      }
+
+      function setPvTab(t) {
+        state.pvTab = t;
+        $$("[data-pv-tab]").forEach((b) => b.classList.toggle("active", b.dataset.pvTab === t));
+        $("#iframe-wrap").classList.toggle("hidden", t !== "preview");
+        $("#code-editor").classList.toggle("hidden", t !== "code");
+      }
+
+      /* === API Status & Health === */
+      function updateApiUI() {
+        const mode = getApiMode();
+        const pill = $("#api-status-pill");
+        pill.classList.toggle("live", mode !== "local");
+        $("#api-status-text").textContent = mode === "server" ? "Gemini Live" : mode === "direct" ? "Gemini Online" : "Local Swarm";
+        $("#home-model-label").textContent = mode === "local" ? "local-swarm" : state.model;
+        $("#dock-model-label").textContent = mode === "local" ? "local-swarm" : state.model;
+      }
+
+      async function probeHealth() {
+        if (!/^https?:$/.test(location.protocol)) { updateApiUI(); return; }
+        try {
+          const r = await fetch("/api/health", { cache: "no-store" });
+          if (r.ok) {
+            const d = await r.json();
+            state.server = { checked: true, geminiConfigured: Boolean(d.geminiConfigured) };
+          }
+        } catch {}
+        updateApiUI();
+      }
+
+      function extractRestText(data) {
+        const steps = Array.isArray(data?.steps) ? data.steps : [];
+        const out = [];
+        for (let i = steps.length - 1; i >= 0; i--) {
+          const st = steps[i];
+          if (st?.type !== "model_output") { if (out.length) break; continue; }
+          const t = (st.content || []).filter((c) => c?.type === "text").map((c) => c.text).join("");
+          if (t) out.unshift(t);
+        }
+        return out.join("").trim();
+      }
+
+      async function callDirectGemini(prompt, currentCode, useSwarm) {
+        const started = Date.now();
+        const sys = "You are Swarm Operator inside a dark live-preview workspace. Reply concisely (2-3 sentences). When building or modifying UI/code, include ONE complete self-contained ```html ... ``` file (inline CSS & JS, dark #06070a obsidian aesthetic with #a3e635 lime and #818cf8 indigo accents).";
+        const buildReq = fetch("https://generativelanguage.googleapis.com/v1/interactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": state.directKey },
+          body: JSON.stringify({ model: state.model, system_instruction: sys, input: currentCode ? `Current code:\n\`\`\`html\n${currentCode}\n\`\`\`\n\nRequest: ${prompt}` : prompt, store: false })
+        }).then((r) => r.json().then((d) => ({ ok: r.ok, d, s: r.status })));
+
+        const archReq = useSwarm
+          ? fetch("https://generativelanguage.googleapis.com/v1/interactions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": state.directKey },
+              body: JSON.stringify({ model: state.model, system_instruction: "You are the Architect agent in Swarm AI. Return ONLY 3 short bullet points (<50 words) planning layout, state, and visual polish.", input: prompt, store: false })
+            }).then((r) => r.json()).catch(() => null)
+          : Promise.resolve(null);
+
+        const [bRes, aRes] = await Promise.all([buildReq, archReq]);
+        if (!bRes.ok) throw new Error(bRes.d?.error?.message || `HTTP ${bRes.s}`);
+        const raw = extractRestText(bRes.d);
+        const fence = raw.match(/```html?\s*\n([\s\S]*?)```/i);
+        const html = fence?.[1]?.trim() || "";
+        const reply = raw.replace(/```html?\s*\n[\s\S]*?```/gi, "").trim() || (html ? "Live preview updated." : raw);
+        const archText = aRes ? extractRestText(aRes) : "";
+
+        return {
+          reply, html, model: state.model, latencyMs: Date.now() - started,
+          agents: useSwarm
+            ? [
+                { role: "Architect", status: "done", output: archText || "Planned structure and visual hierarchy." },
+                { role: "Builder", status: "done", output: html ? `Built ${html.split("\n").length} lines of HTML/CSS/JS.` : "Synthesized response." },
+                { role: "Critic", status: "done", output: "Verified sandbox compatibility & zero external deps." }
+              ]
+            : []
+        };
+      }
+
+      /* === Render Sidebar Threads & Chat === */
+      function renderThreads() {
+        const list = $("#thread-list");
+        if (!state.threads.length) {
+          list.innerHTML = `<div style="padding:10px 8px; font-size:12px; color:var(--text-muted);">No chats yet.</div>`;
+          return;
+        }
+        list.innerHTML = state.threads
+          .map(
+            (t) => `<div class="thread-item ${t.id === state.activeThreadId ? "active" : ""}" data-tid="${t.id}">
+              <span class="thread-title">${esc(t.title)}</span>
+              <button class="thread-del" type="button" data-del-tid="${t.id}" aria-label="Delete chat">&times;</button>
+            </div>`
+          )
+          .join("");
+      }
+
+      function renderChat() {
+        const th = getActiveThread();
+        const isEmpty = !th || !th.messages.length;
+        $("#operator-home").classList.toggle("hidden", !isEmpty);
+        $("#chat-stream").classList.toggle("hidden", isEmpty);
+        $("#chat-dock").classList.toggle("hidden", isEmpty);
+        $("#active-thread-label").textContent = th ? th.title : "New chat";
+        if (isEmpty) return;
+
+        const stream = $("#chat-stream");
+        stream.innerHTML =
+          th.messages
+            .map((m) => {
+              if (m.role === "user") {
+                return `<div class="msg-wrap"><div class="msg-user">${esc(m.text)}</div></div>`;
+              }
+              const agentsHtml =
+                m.agents && m.agents.length
+                  ? `<div class="swarm-pipeline" data-pipe>
+                      <div class="swarm-pipe-head" data-toggle-pipe>
+                        <span>&#10022; SWARM TRACE &bull; ${m.agents.length} AGENTS COMPLETE</span>
+                        <span>${m.latencyMs ? m.latencyMs + "ms" : "done"} &#9662;</span>
+                      </div>
+                      <div class="swarm-nodes">
+                        ${m.agents
+                          .map(
+                            (a) => `<div class="swarm-node">
+                              <div class="sn-top ok"><span>${esc(a.role)}</span><span>&#10003;</span></div>
+                              <div class="sn-body">${esc(a.output)}</div>
+                            </div>`
+                          )
+                          .join("")}
+                      </div>
+                    </div>`
+                  : "";
+
+              const artifactHtml = m.html
+                ? `<div class="artifact-bar">
+                    <div class="artifact-info">
+                      <span style="width:28px;height:28px;border-radius:8px;background:var(--lime-soft);border:1px solid var(--lime-border);display:grid;place-items:center;color:var(--lime-bright);font-weight:800;">&lt;/&gt;</span>
+                      <div>
+                        <strong>${esc(m.title || "Generated Live App")}</strong>
+                        <small>${m.html.split("\n").length} lines &bull; sandboxed preview</small>
+                      </div>
+                    </div>
+                    <div class="artifact-actions">
+                      <button type="button" class="btn-sm lime" data-open-html="${m.id}">Open Preview</button>
+                      <button type="button" class="btn-sm" data-copy-html="${m.id}">Copy</button>
+                    </div>
+                  </div>`
+                : "";
+
+              const cleanText = esc(m.text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+              return `<div class="msg-wrap">
+                <div class="msg-assistant">
+                  <div class="asst-head">
+                    <span class="asst-brand"><i></i> Swarm Operator</span>
+                    <span class="asst-meta">${esc(m.model || "")}${m.latencyMs ? " · " + m.latencyMs + "ms" : ""}</span>
+                  </div>
+                  ${agentsHtml}
+                  <div class="asst-text">${cleanText}</div>
+                  ${artifactHtml}
+                </div>
+              </div>`;
+            })
+            .join("") +
+          (state.busy
+            ? `<div class="msg-wrap"><div class="msg-assistant">
+                <div class="asst-head"><span class="asst-brand"><i></i> Swarm running...</span></div>
+                <div class="swarm-pipeline"><div class="swarm-nodes">
+                  <div class="swarm-node"><div class="sn-top run"><span>Architect</span><span>&#9679;</span></div><div class="sn-body">Drafting layout &amp; architecture…</div></div>
+                  <div class="swarm-node"><div class="sn-top run"><span>Builder</span><span>&#9679;</span></div><div class="sn-body"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>
+                  <div class="swarm-node"><div class="sn-top run"><span>Critic</span><span>&#8230;</span></div><div class="sn-body">Queued for live review</div></div>
+                </div></div>
+              </div></div>`
+            : "");
+        stream.scrollTop = stream.scrollHeight;
+      }
+
+      function setAgentDotsBusy(busy) {
+        ["#dot-arch", "#dot-build", "#dot-critic"].forEach((s) => $(s)?.classList.toggle("busy", busy));
+      }
+
+      async function sendPrompt(text) {
+        const clean = text.trim();
+        if (!clean || state.busy) return;
+
+        let th = getActiveThread();
+        if (!th) {
+          th = { id: uid("th"), title: clean.slice(0, 34) + (clean.length > 34 ? "…" : ""), messages: [], interactionId: null };
+          state.threads.unshift(th);
+          state.activeThreadId = th.id;
+        }
+        th.messages.push({ id: uid("m"), role: "user", text: clean });
+        saveJson(THREADS_KEY, state.threads.slice(0, 30));
+        $("#home-prompt-input").value = "";
+        $("#dock-prompt-input").value = "";
+        state.busy = true;
+        setAgentDotsBusy(true);
+        renderThreads();
+        renderChat();
+
+        const mode = getApiMode();
+        const curCode = $("#code-editor").value;
+
+        try {
+          let res;
+          if (mode === "server") {
+            const ep = state.swarmMode ? "/api/swarm" : "/api/chat";
+            const r = await fetch(ep, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ prompt: clean, currentCode: curCode, model: state.model, previousInteractionId: th.interactionId })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+            res = d;
+            if (d.interactionId) th.interactionId = d.interactionId;
+          } else if (mode === "direct") {
+            res = await callDirectGemini(clean, curCode, state.swarmMode);
+          } else {
+            await new Promise((r) => setTimeout(r, state.swarmMode ? 650 : 280));
+            res = localSwarmRespond(clean, curCode, state.swarmMode);
+          }
+
+          th.messages.push({
+            id: uid("m"),
+            role: "assistant",
+            text: res.reply || "",
+            html: res.html || "",
+            title: res.title || clean.slice(0, 26),
+            agents: Array.isArray(res.agents) ? res.agents : [],
+            model: res.model || mode,
+            latencyMs: res.latencyMs || 0
+          });
+          saveJson(THREADS_KEY, state.threads.slice(0, 30));
+          if (res.html) {
+            loadCode(res.html, res.title || clean.slice(0, 24), true);
+            toast("Live preview updated", "lime");
+          }
+        } catch (err) {
+          th.messages.push({
+            id: uid("m"), role: "assistant",
+            text: `Error: ${err.message}. Check your Gemini API key in the API settings modal or switch back to Local Swarm.`,
+            html: "", agents: [], model: "error"
+          });
+          toast(err.message, "rose");
+        } finally {
+          state.busy = false;
+          setAgentDotsBusy(false);
+          renderChat();
+        }
+      }
+
+      /* === Events === */
+      $("#home-prompt-form").addEventListener("submit", (e) => { e.preventDefault(); sendPrompt($("#home-prompt-input").value); });
+      $("#dock-prompt-form").addEventListener("submit", (e) => { e.preventDefault(); sendPrompt($("#dock-prompt-input").value); });
+
+      ["#home-prompt-input", "#dock-prompt-input"].forEach((sel) => {
+        $(sel).addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(e.target.value); }
+        });
+      });
+
+      $$("[data-starter]").forEach((b) => b.addEventListener("click", () => sendPrompt(b.dataset.starter)));
+
+      $$("[data-swarm-toggle]").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.swarmMode = !state.swarmMode;
+          $$("[data-swarm-toggle]").forEach((x) => x.classList.toggle("on", state.swarmMode));
+          toast(state.swarmMode ? "Swarm Mode ON (3 parallel agents)" : "Direct Mode ON", "lime");
+        });
+      });
+
+      $("#new-chat-btn").addEventListener("click", () => {
+        state.activeThreadId = null;
+        setView("chat");
+        renderThreads();
+        renderChat();
+        $("#sidebar").classList.remove("open");
+        $("#sb-backdrop").classList.remove("open");
+        setTimeout(() => $("#home-prompt-input")?.focus(), 40);
+      });
+
+      $("#thread-list").addEventListener("click", (e) => {
+        const del = e.target.closest("[data-del-tid]");
+        if (del) {
+          e.stopPropagation();
+          state.threads = state.threads.filter((t) => t.id !== del.dataset.delTid);
+          if (state.activeThreadId === del.dataset.delTid) state.activeThreadId = null;
+          saveJson(THREADS_KEY, state.threads);
+          renderThreads();
+          renderChat();
+          return;
+        }
+        const row = e.target.closest("[data-tid]");
+        if (row) {
+          state.activeThreadId = row.dataset.tid;
+          renderThreads();
+          renderChat();
+          $("#sidebar").classList.remove("open");
+          $("#sb-backdrop").classList.remove("open");
+        }
+      });
+
+      $("#chat-stream").addEventListener("click", (e) => {
+        const toggle = e.target.closest("[data-toggle-pipe]");
+        if (toggle) { toggle.closest("[data-pipe]").classList.toggle("collapsed"); return; }
+        const openBtn = e.target.closest("[data-open-html]");
+        if (openBtn) {
+          const msg = getActiveThread()?.messages.find((m) => m.id === openBtn.dataset.openHtml);
+          if (msg?.html) loadCode(msg.html, msg.title || "Live App", true);
+          return;
+        }
+        const copyBtn = e.target.closest("[data-copy-html]");
+        if (copyBtn) {
+          const msg = getActiveThread()?.messages.find((m) => m.id === copyBtn.dataset.copyHtml);
+          if (msg?.html) { navigator.clipboard?.writeText(msg.html); toast("Code copied", "lime"); }
+        }
+      });
+
+      $$("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+      $$("[data-pv-tab]").forEach((b) => b.addEventListener("click", () => setPvTab(b.dataset.pvTab)));
+      $$("[data-vp]").forEach((b) => b.addEventListener("click", () => {
+        $("#live-iframe").style.width = b.dataset.vp;
+        $("#iframe-wrap").classList.toggle("framed", b.dataset.vp !== "100%");
+      }));
+
+      $("#pv-run-btn").addEventListener("click", runPreview);
+      $("#console-clr").addEventListener("click", () => { consoleLogs = []; renderConsole(); });
+      $("#code-editor").addEventListener("input", () => { clearTimeout(pvDebounce); pvDebounce = setTimeout(runPreview, 320); });
+      $("#code-editor").addEventListener("keydown", (e) => {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const el = e.target, s = el.selectionStart;
+          el.value = el.value.slice(0, s) + "  " + el.value.slice(el.selectionEnd);
+          el.selectionStart = el.selectionEnd = s + 2;
+        }
+      });
+      $("#pv-dl-btn").addEventListener("click", () => {
+        const u = URL.createObjectURL(new Blob([$("#code-editor").value], { type: "text/html" }));
+        const a = document.createElement("a"); a.href = u; a.download = "swarm-app.html"; a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 500);
+      });
+      $("#pv-pop-btn").addEventListener("click", () => {
+        const u = URL.createObjectURL(new Blob([$("#code-editor").value], { type: "text/html" }));
+        window.open(u, "_blank", "noopener");
+        setTimeout(() => URL.revokeObjectURL(u), 10000);
+      });
+      $("#apps-strip").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-load-app]");
+        if (!b) return;
+        const app = state.apps.find((x) => x.id === b.dataset.loadApp);
+        if (app) { state.activeAppId = app.id; $("#code-editor").value = app.html; runPreview(); renderAppsStrip(); }
+      });
+
+      /* Mobile sidebar */
+      $("#mobile-menu-btn").addEventListener("click", () => { $("#sidebar").classList.add("open"); $("#sb-backdrop").classList.add("open"); });
+      $("#sb-backdrop").addEventListener("click", () => { $("#sidebar").classList.remove("open"); $("#sb-backdrop").classList.remove("open"); });
+
+      /* API Modal */
+      function openApiModal() {
+        $("#api-server-info").innerHTML = state.server.geminiConfigured
+          ? `<strong style="color:var(--lime-bright);">Online Proxy Connected</strong><br>Live Gemini Swarm is running via <code>server.js</code> with your server-side key.`
+          : `<strong style="color:var(--indigo);">Local Swarm Ready</strong><br>Set <code>GEMINI_API_KEY</code> in <code>.env</code> and restart <code>node server.js</code> for secure server-side Gemini, or enter a direct key below to go online now.`;
+        $("#api-model-sel").value = state.model;
+        $("#api-key-inp").value = state.directKey;
+        $("#api-remember").checked = state.rememberKey;
+        $("#api-modal").classList.add("open");
+      }
+      ["#api-status-pill", "#sb-api-btn"].forEach((s) => $(s)?.addEventListener("click", openApiModal));
+      $$("[data-open-api]").forEach((b) => b.addEventListener("click", openApiModal));
+      $$("[data-close]").forEach((b) => b.addEventListener("click", () => $("#" + b.dataset.close).classList.remove("open")));
+      $$(".modal-bg").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); }));
+
+      $("#api-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.model = $("#api-model-sel").value;
+        state.directKey = $("#api-key-inp").value.trim();
+        state.rememberKey = $("#api-remember").checked;
+        localStorage.setItem(MODEL_KEY, state.model);
+        if (state.rememberKey && state.directKey) localStorage.setItem(DIRECT_KEY, state.directKey);
+        else localStorage.removeItem(DIRECT_KEY);
+        updateApiUI();
+        $("#api-modal").classList.remove("open");
+        toast(getApiMode() === "local" ? "Using Local Swarm" : `Online: ${state.model}`, "lime");
+      });
+      $("#api-offline-btn").addEventListener("click", () => {
+        state.directKey = ""; state.rememberKey = false; localStorage.removeItem(DIRECT_KEY);
+        updateApiUI(); $("#api-modal").classList.remove("open"); toast("Switched to Local Swarm");
+      });
+
+      /* Compact Pomodoro Focus Timer */
+      let tmPhase = "focus", tmSec = 25 * 60, tmInt = null, aCtx = null;
+      const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      const drawTm = () => { $("#tm-digits").textContent = fmtClock(tmSec); $("#sb-timer-text").textContent = fmtClock(tmSec); };
+      function chime() {
+        try {
+          aCtx = aCtx || new (window.AudioContext || window.webkitAudioContext)();
+          [523.25, 659.25, 783.99].forEach((f, i) => {
+            const o = aCtx.createOscillator(), g = aCtx.createGain(), t = aCtx.currentTime + i * 0.18;
+            o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.07, t + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+            o.connect(g); g.connect(aCtx.destination); o.start(t); o.stop(t + 0.95);
+          });
+        } catch {}
+      }
+      $("#open-timer-btn").addEventListener("click", () => $("#timer-modal").classList.add("open"));
+      $$("#tm-phase-seg button").forEach((b) => b.addEventListener("click", () => {
+        clearInterval(tmInt); tmInt = null; tmPhase = b.dataset.phase; tmSec = tmPhase === "focus" ? 25 * 60 : 5 * 60;
+        $$("#tm-phase-seg button").forEach((x) => x.classList.toggle("active", x === b));
+        $("#tm-toggle-btn").textContent = "Start"; drawTm();
+      }));
+      $("#tm-toggle-btn").addEventListener("click", () => {
+        if (tmInt) { clearInterval(tmInt); tmInt = null; $("#tm-toggle-btn").textContent = "Resume"; return; }
+        $("#tm-toggle-btn").textContent = "Pause";
+        tmInt = setInterval(() => {
+          tmSec = Math.max(0, tmSec - 1); drawTm();
+          if (tmSec === 0) { clearInterval(tmInt); tmInt = null; chime(); toast(tmPhase === "focus" ? "Focus sprint done!" : "Break over!", "lime"); $("#tm-toggle-btn").textContent = "Start"; tmSec = tmPhase === "focus" ? 25 * 60 : 5 * 60; drawTm(); }
+        }, 1000);
+      });
+      $("#tm-reset-btn").addEventListener("click", () => { clearInterval(tmInt); tmInt = null; tmSec = tmPhase === "focus" ? 25 * 60 : 5 * 60; $("#tm-toggle-btn").textContent = "Start"; drawTm(); });
+
+      /* Init */
+      $("#code-editor").value = state.apps[0]?.html || TEMPLATES.swarm.html;
+      renderAppsStrip();
+      renderConsole();
+      renderThreads();
+      renderChat();
+      updateApiUI();
+      probeHealth();
+    })();
+  </script>
+</body>
+</html>

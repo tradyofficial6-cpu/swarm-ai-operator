@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Synapse Swarm Operator logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141826"/>
+      <stop offset="55%" stop-color="#0a0c14"/>
+      <stop offset="100%" stop-color="#06070a"/>
+    </linearGradient>
+    <radialGradient id="glowLime" cx="50%" cy="22%" r="60%">
+      <stop offset="0%" stop-color="#a3e635" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#a3e635" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowIndigo" cx="80%" cy="80%" r="60%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="28" y1="24" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bef264"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="border" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a3e635" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded obsidian squircle -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#glowLime)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#glowIndigo)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="29.25" stroke="url(#border)" stroke-width="1.5"/>
+
+  <!-- Subtle outer orbital ring -->
+  <circle cx="64" cy="64" r="42" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.25" stroke-dasharray="4 6"/>
+
+  <!-- 3-Agent Swarm triangulation links -->
+  <path d="M64 26 L97 84 L31 84 Z" stroke="url(#edge)" stroke-width="4.2" stroke-linejoin="round" fill="rgba(129,140,248,0.08)"/>
+  <!-- Inner synapse spokes -->
+  <path d="M64 26 L64 64 M97 84 L64 64 M31 84 L64 64" stroke="url(#edge)" stroke-width="2.5" stroke-opacity="0.72" stroke-linecap="round"/>
+
+  <!-- Central diamond core (spark / operator) -->
+  <path d="M64 49 L76 64 L64 79 L52 64 Z" fill="#090c14" stroke="#bef264" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M64 56 L70 64 L64 72 L58 64 Z" fill="#a3e635"/>
+
+  <!-- Three orbiting Swarm nodes: Architect (indigo), Builder (lime), Critic (cyan) -->
+  <circle cx="64" cy="26" r="8.5" fill="#0a0d16" stroke="#818cf8" stroke-width="3"/>
+  <circle cx="64" cy="26" r="3.5" fill="#c7d2fe"/>
+
+  <circle cx="97" cy="84" r="8.5" fill="#0a0d16" stroke="#a3e635" stroke-width="3"/>
+  <circle cx="97" cy="84" r="3.5" fill="#ecfccb"/>
+
+  <circle cx="31" cy="84" r="8.5" fill="#0a0d16" stroke="#22d3ee" stroke-width="3"/>
+  <circle cx="31" cy="84" r="3.5" fill="#cffafe"/>
+</svg>
