@@ -11,8 +11,17 @@
 <p align="center">
   <a href="https://synapse-swarm-operator.netlify.app">Live Home Page</a> &bull;
   <a href="https://synapse-swarm-operator.netlify.app/studio.html">Open Swarm Operator</a> &bull;
+  <a href="https://github.com/tradyofficial6-cpu/swarm-ai-operator/releases/latest/download/_litho_20524287.apk">Download Android APK</a> &bull;
   <a href="https://synapse-swarm-operator.netlify.app/logo.svg">Logo SVG</a>
 </p>
+
+## Android App (APK)
+
+Download the latest release asset directly from GitHub Releases:
+
+- **Download**: [`_litho_20524287.apk` (31.62 MB)](https://github.com/tradyofficial6-cpu/swarm-ai-operator/releases/latest/download/_litho_20524287.apk)
+- **Release**: [v1.0.0](https://github.com/tradyofficial6-cpu/swarm-ai-operator/releases/tag/v1.0.0)
+- **SHA-256**: `087b7932a82003f8219d67600f78a4b867b5ed5c2c0c545aa8c23360635964f1`
 
 ## Highlights
 
